@@ -110,13 +110,15 @@ def safe_filename(*parts: str) -> str:
 
 
 def html_to_pdf(html_path: Path, pdf_path: Path, browser_channel: str = "") -> bool:
-    """Render with headless Chromium. Returns False if Playwright isn't installed."""
+    """Render with headless Chromium (or installed Chrome/Edge). False if Playwright isn't installed."""
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
         return False
+    from offerhound import browser as browsers
+
     with sync_playwright() as p:
-        browser = p.chromium.launch(channel=browser_channel or None, headless=True)
+        browser, _channel = browsers.launch(p, browser_channel, headless=True)
         try:
             page = browser.new_page()
             page.goto(html_path.resolve().as_uri())

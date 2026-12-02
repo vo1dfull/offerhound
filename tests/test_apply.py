@@ -107,14 +107,15 @@ def _browser_channel():
         from playwright.sync_api import sync_playwright
     except ImportError:
         return None
-    for channel in ("chrome", None):
-        try:
-            with sync_playwright() as p:
-                p.chromium.launch(channel=channel, headless=True).close()
-            return channel or ""
-        except Exception:
-            continue
-    return None
+    from offerhound import browser
+
+    try:
+        with sync_playwright() as p:
+            b, channel = browser.launch(p, "", headless=True)
+            b.close()
+        return channel
+    except Exception:
+        return None
 
 
 def test_copilot_fills_a_real_form(tmp_path: Path, profile):

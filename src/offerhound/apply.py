@@ -311,8 +311,8 @@ def copilot_apply(
         from playwright.sync_api import sync_playwright
     except ImportError:
         raise RuntimeError(
-            'Browser copilot needs Playwright: pip install "offerhound[apply]" '
-            "then run: playwright install chromium"
+            'Browser copilot needs Playwright: pip install "offerhound[apply]". '
+            "It uses your installed Chrome or Edge, or run `playwright install chromium`."
         ) from None
 
     cover_text = Path(cover_letter_path).read_text(encoding="utf-8") if cover_letter_path else ""
@@ -334,16 +334,20 @@ def copilot_apply(
         "errors": [],
     }
 
+    from offerhound import browser as browsers
+
     with sync_playwright() as p:
-        launch = dict(
-            headless=headless, channel=browser_channel or None, viewport={"width": 1280, "height": 900}
-        )
+        viewport = {"width": 1280, "height": 900}
         if browser_profile:
             browser_profile.mkdir(parents=True, exist_ok=True)
-            ctx = p.chromium.launch_persistent_context(str(browser_profile), **launch)
+            ctx, channel = browsers.launch_persistent(
+                p, str(browser_profile), browser_channel, headless=headless, viewport=viewport
+            )
         else:
-            browser = p.chromium.launch(headless=headless, channel=browser_channel or None)
-            ctx = browser.new_context(viewport=launch["viewport"])
+            browser, channel = browsers.launch(p, browser_channel, headless=headless)
+            ctx = browser.new_context(viewport=viewport)
+        if channel != browser_channel:
+            log(f"Using {browsers.describe(channel)} (the configured browser isn't installed).")
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         page.goto(url, wait_until="domcontentloaded", timeout=60_000)
         try:
