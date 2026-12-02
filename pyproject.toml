@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "offerhound"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local-first, ToS-safe job hunting copilot: finds roles from public job APIs, scores them against you, tailors your resume without inventing anything, pre-fills applications, tracks everything."
 readme = "README.md"
 license = { text = "MIT" }
@@ -29,8 +29,12 @@ dependencies = []
 
 [project.optional-dependencies]
 # Browser copilot (pre-fills application forms) + PDF resume rendering.
+# Uses your installed Chrome/Edge; `playwright install chromium` only if you have neither.
 apply = ["playwright>=1.44"]
-dev = ["pytest>=8", "ruff>=0.5", "playwright>=1.44"]
+# Reading PDF resumes in `offerhound import-resume` (DOCX/TXT/MD/JSON need nothing).
+import = ["pypdf>=4"]
+all = ["playwright>=1.44", "pypdf>=4"]
+dev = ["pytest>=8", "ruff>=0.5", "playwright>=1.44", "pypdf>=4"]
 
 [project.scripts]
 offerhound = "offerhound.cli:main"
