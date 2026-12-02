@@ -20,6 +20,8 @@ offerhound is a single-user tool that runs on your own machine.
 | Untrusted job text | Rendered with `textContent` only; HTML descriptions are converted to text before storage. |
 | API keys / webhooks | Read from `.env` / environment only; never written to config, logs or error messages. |
 | Outbound requests | `http(s)` only, response size cap, per-host rate limit, timeouts. |
+| Resume import | Parsed locally. DOCX is read with zip + regex, not an XML parser, so there's no entity expansion to abuse. AI-extracted fields are checked against the source text before they're saved. |
+| Build and release | GitHub Actions pinned to commit hashes, `persist-credentials: false`, least-privilege tokens. PyPI releases use trusted publishing (no stored token). CodeQL and Dependabot run on the repo. |
 | Form copilot | Never submits, never solves CAPTCHAs, never ticks consent boxes, never answers sensitive questions, refuses LinkedIn/Indeed/Naukri/Glassdoor. |
 
 ## Out of scope
