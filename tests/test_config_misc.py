@@ -12,8 +12,8 @@ def test_example_files_load(tmp_path):
     c = tmp_path / "c.toml"
     c.write_text((pkg / "config.example.toml").read_text(encoding="utf-8"), encoding="utf-8")
     cfg = load_config(c)
-    assert len(cfg.tracks) == 3 and cfg.companies
-    assert all(co.ats == "auto" or co.slug for co in cfg.companies)
+    assert len(cfg.tracks) == 2 and cfg.companies
+    assert all(co.ats != "auto" and co.slug for co in cfg.companies), "example ships verified boards only"
     p = tmp_path / "p.toml"
     p.write_text((pkg / "profile.example.toml").read_text(encoding="utf-8"), encoding="utf-8")
     prof = load_profile(p)
