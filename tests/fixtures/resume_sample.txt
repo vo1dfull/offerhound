@@ -1,0 +1,32 @@
+MAYA RAO
+Backend developer | Python, Go, PostgreSQL
+maya.rao@example.com | +1 (415) 555-0134 | linkedin.com/in/maya-rao-dev | github.com/mayarao | mayarao.dev
+
+SUMMARY
+Backend developer with two internships shipping APIs used by 40,000 customers. CS senior at Westbrook University.
+
+EXPERIENCE
+Software Engineering Intern | Ledgerline | Jun 2025 - Aug 2025
+• Built a payments reconciliation service in Go that cut manual review time by 35%
+• Added PostgreSQL indexes that took the slowest report query from 9s to 400ms
+• Wrote integration tests with pytest and Docker, raising coverage from 52% to 81%
+
+Backend Intern, Parcelly
+May 2024 - Aug 2024
+- Designed a REST API for delivery tracking serving 40,000 customers
+- Moved cron jobs to a Redis queue, removing 3 recurring outages a month
+
+PROJECTS
+queuebench | Python, Redis
+• Open-source benchmark for Python task queues, 300+ GitHub stars
+
+EDUCATION
+Westbrook University, B.S. Computer Science
+Sep 2022 - May 2026 | GPA 3.8/4.0
+
+SKILLS
+Languages: Python, Go, SQL, JavaScript
+Tools: PostgreSQL, Redis, Docker, Git, AWS
+
+AWARDS
+Dean's List, 2023 and 2024
