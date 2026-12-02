@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>offerhound</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#" id="home-link" aria-label="offerhound home">
+      <img src="logo.svg" width="30" height="30" alt="">
+      <b>offerhound</b>
+    </a>
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button class="tab" role="tab" data-tab="matches" aria-selected="true">Matches <span class="n" data-count="matches"></span></button>
+      <button class="tab" role="tab" data-tab="shortlist">Shortlist <span class="n" data-count="shortlist"></span></button>
+      <button class="tab" role="tab" data-tab="pipeline">Applications <span class="n" data-count="pipeline"></span></button>
+      <button class="tab" role="tab" data-tab="filtered">Filtered out <span class="n" data-count="filtered"></span></button>
+      <button class="tab" role="tab" data-tab="stats">Progress</button>
+    </nav>
+    <div class="actions">
+      <button class="btn" id="add-btn">Add a job</button>
+      <button class="btn primary" id="run-btn">Run hunt</button>
+    </div>
+  </header>
+
+  <div class="banner hidden" id="followups"></div>
+
+  <div class="filters" id="filters">
+    <input type="search" id="q" placeholder="Search title, company or location" aria-label="Search">
+    <label>Min score <input type="number" id="min" min="0" max="100" step="5"></label>
+    <span class="meta" id="meta"></span>
+  </div>
+
+  <main id="view-split" class="split">
+    <section class="list" id="list" aria-label="Jobs"></section>
+    <section class="detail" id="detail" aria-live="polite"></section>
+  </main>
+  <main id="view-board" class="board hidden" aria-label="Applications"></main>
+  <main id="view-stats" class="stats hidden" aria-label="Progress"></main>
+
+  <dialog id="add-dialog">
+    <form class="modal" id="add-form" method="dialog">
+      <h2>Add a job you found</h2>
+      <p>Paste a link. If the site blocks it (LinkedIn usually does), paste the description instead. Jobs you add are never filtered out.</p>
+      <input name="url" type="url" placeholder="https://..." aria-label="Job link">
+      <div class="or">or paste it</div>
+      <div class="two">
+        <input name="title" placeholder="Job title" aria-label="Job title">
+        <input name="company" placeholder="Company" aria-label="Company">
+      </div>
+      <input name="location" placeholder="Location (optional)" aria-label="Location">
+      <textarea name="description" rows="7" placeholder="Job description" aria-label="Job description"></textarea>
+      <footer>
+        <button class="btn quiet" value="cancel" formnovalidate>Cancel</button>
+        <button class="btn primary" id="add-submit" value="add">Add job</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="run-dialog">
+    <h2 id="run-title">Running hunt</h2>
+    <p id="run-sub">Pulling postings from your companies and boards, then scoring them.</p>
+    <pre class="log" id="run-log"></pre>
+    <div class="modal"><footer><button class="btn" id="run-close">Close</button></footer></div>
+  </dialog>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

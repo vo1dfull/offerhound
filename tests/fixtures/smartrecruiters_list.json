@@ -1,0 +1,31 @@
+{
+ "offset": 0,
+ "limit": 100,
+ "totalFound": 1,
+ "content": [
+  {
+   "id": "744000147564650",
+   "name": "Social Media Intern",
+   "releasedDate": "@@ISO:-3@@",
+   "company": {
+    "name": "Ubisoft",
+    "identifier": "Ubisoft2"
+   },
+   "location": {
+    "city": "Pune",
+    "region": "MH",
+    "country": "in",
+    "remote": false
+   },
+   "typeOfEmployment": {
+    "label": "Internship"
+   },
+   "department": {
+    "label": "Marketing"
+   },
+   "experienceLevel": {
+    "label": "Internship"
+   }
+  }
+ ]
+}

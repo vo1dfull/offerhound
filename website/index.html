@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>offerhound: the job hunter that won't lie on your resume</title>
+  <meta name="description" content="Open-source, local-first job hunting copilot. Pulls roles from official job board APIs, scores them against you, tailors your resume from real facts only, and pre-fills applications. You click submit.">
+  <meta property="og:title" content="offerhound">
+  <meta property="og:description" content="Finds the jobs. Tailors the resume. Never makes stuff up.">
+  <meta property="og:image" content="assets/dashboard.png">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="wrap nav">
+    <a class="logo" href="./" aria-label="offerhound home">
+      <img src="assets/logo.svg" width="36" height="36" alt="">
+      <span>offerhound</span>
+    </a>
+    <ul>
+      <li class="hide-sm"><a class="link" href="#how">How it works</a></li>
+      <li class="hide-sm"><a class="link" href="docs.html">Docs</a></li>
+      <li><a class="btn small" href="https://github.com/vo1dfull/offerhound">Star on GitHub</a></li>
+    </ul>
+  </header>
+
+  <main id="main">
+    <div class="wrap hero">
+      <h1><span>Finds the jobs.</span><span>Tailors the resume.</span><span>Never makes stuff up.</span></h1>
+      <div class="hero-row">
+      <div>
+        <p class="lede">An open-source job hunting copilot that runs on your laptop. It pulls roles from official job board APIs, scores them against you, rewrites your resume from your real facts only, and fills in applications so all you do is review and hit submit.</p>
+        <div class="ctas">
+          <a class="btn go" href="#start">Get started</a>
+          <a class="btn" href="https://github.com/vo1dfull/offerhound">View the code</a>
+        </div>
+        <p class="fine">Free and MIT licensed. No account, no server, no tracking.</p>
+      </div>
+
+      <figure class="check" id="check" aria-label="Example: the fact-check catching an AI-invented claim">
+        <h2>What happens when the AI gets creative</h2>
+        <button class="replay" id="replay" type="button" hidden>Replay</button>
+        <p class="who">Your profile says</p>
+        <blockquote>Wrote 77+ organic LinkedIn posts that reached 194,607 impressions</blockquote>
+        <p class="who">The AI rewrote it as</p>
+        <p class="ai" id="ai" aria-live="off">Drove <mark>300K+</mark> impressions with 77+ data-driven LinkedIn posts built in <mark>HubSpot</mark></p>
+        <ul class="notes">
+          <li>"300K" isn't in your profile</li>
+          <li>"HubSpot" isn't anywhere in your profile</li>
+        </ul>
+        <div class="verdict">
+          <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6.5 11.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Kept your original wording. Nothing invented goes on your resume.
+        </div>
+      </figure>
+      </div>
+    </div>
+
+    <section id="how">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2>How a hunt goes</h2>
+          <p>Run it once a day (or let your computer do it). Most of the work happens before you even open the dashboard.</p>
+        </div>
+        <ol class="trail">
+          <li><div class="stop">1</div><h3>Fetch</h3><p>Pulls postings from the official job board APIs of companies you pick, plus remote boards. No scraping, no logins, nothing that gets you banned.</p></li>
+          <li><div class="stop">2</div><h3>Filter</h3><p>Drops roles that are too senior, too old or in the wrong place. Every rejection comes with a reason you can check.</p></li>
+          <li><div class="stop">3</div><h3>Score</h3><p>Ranks what's left against the roles and skills you care about. Add any AI model, even a free local one, and it reads each job like a recruiter.</p></li>
+          <li><div class="stop">4</div><h3>Tailor</h3><p>Picks and rephrases your real resume bullets for the role. The fact-check reverts anything with a number or tool you never claimed.</p></li>
+          <li><div class="stop">5</div><h3>Pre-fill</h3><p>Opens the real application and fills in the repetitive parts. You read it over and click Submit yourself.</p></li>
+          <li><div class="stop">6</div><h3>Track</h3><p>Keeps every application in one place, nudges you to follow up after a week and marks long silences as ghosted.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <div class="sec-head">
+          <h2>Things it will never do</h2>
+          <p>Mass-apply bots send hundreds of generic applications and get accounts banned. offerhound goes the other way, on purpose.</p>
+        </div>
+        <ul class="rules">
+          <li><b>Click Submit for you</b><span>You read every application before it goes out. Always.</span></li>
+          <li><b>Invent experience</b><span>Numbers and tools are checked against your profile before anything is used.</span></li>
+          <li><b>Touch LinkedIn, Indeed or Naukri</b><span>Their terms ban automation. Paste those links in and it'll still tailor your resume for them.</span></li>
+          <li><b>Solve CAPTCHAs</b><span>If a form has one, that part is yours.</span></li>
+          <li><b>Answer sensitive questions</b><span>Gender, caste, disability, consent boxes: never auto-filled.</span></li>
+          <li><b>Send your data anywhere</b><span>Your profile, resumes and history stay in one folder on your laptop. The dashboard only answers to your own machine.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <div class="sec-head">
+          <h2>Where it looks</h2>
+        </div>
+        <p class="sources">Company job boards on <strong>Greenhouse</strong>, <strong>Lever</strong>, <strong>Ashby</strong>, <strong>Workable</strong> and <strong>SmartRecruiters</strong>. Remote boards like <strong>Himalayas</strong>, <strong>Remote OK</strong> and <strong>Remotive</strong>. And any job link you paste in.</p>
+        <p class="sources-note">Type a company's name and offerhound works out which job board they use. Boards that ask for credit get it: every job shows where it came from and links back.</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <div class="sec-head">
+          <h2>Your whole hunt on one screen</h2>
+          <p>Matches ranked with the reasons behind each score, your shortlist, application status and follow-ups. Runs in your browser, served from your own laptop.</p>
+        </div>
+        <figure>
+          <div class="shot"><img src="assets/dashboard.png" width="1360" height="820" alt="The offerhound dashboard: a ranked list of matching jobs on the left, and the selected job's score breakdown, actions and description on the right."></div>
+          <figcaption class="shot-cap">Sample data from fictional companies.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="start">
+      <div class="wrap start">
+        <div class="sec-head">
+          <h2>Up and running in five minutes</h2>
+          <p>Works on Windows, macOS and Linux with Python 3.11 or newer. The core has zero dependencies.</p>
+          <ol style="margin-top:28px">
+            <li>Install it and create your files.</li>
+            <li>Fill in <code>profile.toml</code> with your real experience. It's the only thing the AI is allowed to use.</li>
+            <li>Run <code>doctor</code>. It checks your setup and tells you exactly what's missing.</li>
+            <li>Hunt, then open the dashboard.</li>
+          </ol>
+          <p style="margin-top:6px"><a href="docs.html">Read the full guide</a></p>
+        </div>
+        <div class="term">
+          <button class="copy" type="button" data-copy="cmds">Copy</button>
+<pre id="cmds"><span class="c"># get it</span>
+<span class="p">$ </span>git clone https://github.com/vo1dfull/offerhound
+<span class="p">$ </span>cd offerhound
+<span class="p">$ </span>pip install -e ".[apply]"
+<span class="c"># for PDF resumes + form pre-fill</span>
+<span class="p">$ </span>playwright install chromium
+
+<span class="c"># set up and hunt</span>
+<span class="p">$ </span>offerhound init
+<span class="p">$ </span>offerhound doctor
+<span class="p">$ </span>offerhound run
+<span class="p">$ </span>offerhound dashboard</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>offerhound is free and MIT licensed. Built by <a href="https://adarshchaudhary.xyz">Adarsh Chaudhary</a>.</span>
+      <span><a href="https://github.com/vo1dfull/offerhound">GitHub</a> &nbsp; <a href="docs.html">Docs</a></span>
+    </div>
+  </footer>
+
+  <script>
+  (() => {
+    // One orchestrated moment: type the AI rewrite, flag the invented bits, show the verdict.
+    const box = document.getElementById("check");
+    const ai = document.getElementById("ai");
+    const replay = document.getElementById("replay");
+    const finalHTML = ai.innerHTML;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function showFinal() {
+      ai.innerHTML = finalHTML;
+      box.classList.add("flagged", "done");
+      replay.hidden = false;
+    }
+
+    function play() {
+      box.classList.remove("flagged", "done");
+      replay.hidden = true;
+      const tmp = document.createElement("div");
+      tmp.innerHTML = finalHTML;
+      const plain = tmp.textContent;
+      let i = 0;
+      ai.textContent = "";
+      const caret = document.createElement("span");
+      caret.className = "caret";
+      const tick = () => {
+        i += 2;
+        ai.textContent = plain.slice(0, i);
+        ai.append(caret);
+        if (i < plain.length) setTimeout(tick, 28);
+        else {
+          ai.innerHTML = finalHTML;
+          setTimeout(() => box.classList.add("flagged"), 450);
+          setTimeout(() => { box.classList.add("done"); replay.hidden = false; }, 1300);
+        }
+      };
+      setTimeout(tick, 500);
+    }
+
+    replay.addEventListener("click", play);
+    if (reduced) showFinal();
+    else {
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) { io.disconnect(); play(); }
+      }, { threshold: 0.4 });
+      io.observe(box);
+    }
+
+    document.querySelectorAll("[data-copy]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const text = document.getElementById(btn.dataset.copy).innerText
+          .split("\n").filter((l) => l.startsWith("$ ")).map((l) => l.slice(2)).join("\n");
+        try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; }
+        catch { btn.textContent = "Select and copy"; }
+        setTimeout(() => (btn.textContent = "Copy"), 1800);
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+{
+ "jobs": [
+  {
+   "id": 8146951002,
+   "title": "Community & Social Media Intern",
+   "updated_at": "@@ISO:-3@@",
+   "first_published": "@@ISO:-3@@",
+   "location": {
+    "name": "Remote - India"
+   },
+   "absolute_url": "https://job-boards.greenhouse.io/kraftonindia/jobs/8146951002",
+   "departments": [
+    {
+     "name": "Marketing"
+    }
+   ],
+   "company_name": "KRAFTON India",
+   "content": "&lt;p&gt;Help grow the &lt;strong&gt;BGMI&lt;/strong&gt; esports community on Discord, YouTube and Instagram.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Plan a content calendar&lt;/li&gt;&lt;li&gt;Track engagement and impressions analytics&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;0-1 years of experience. Gaming fans welcome.&lt;/p&gt;"
+  },
+  {
+   "id": 8146951003,
+   "title": "Senior Brand Manager",
+   "updated_at": "@@ISO:-3@@",
+   "location": {
+    "name": "Bengaluru"
+   },
+   "absolute_url": "https://job-boards.greenhouse.io/kraftonindia/jobs/8146951003",
+   "departments": [],
+   "content": "&lt;p&gt;8+ years of experience in brand marketing.&lt;/p&gt;"
+  },
+  {
+   "id": 8146951004,
+   "title": "Security Analyst Intern (Anti-Cheat)",
+   "updated_at": "@@ISO:-3@@",
+   "location": {
+    "name": "Noida, Uttar Pradesh"
+   },
+   "absolute_url": "https://job-boards.greenhouse.io/kraftonindia/jobs/8146951004",
+   "departments": [
+    {
+     "name": "Security"
+    }
+   ],
+   "content": "&lt;p&gt;Investigate cheating, analyse threat intelligence, write Python tooling. Linux and Wireshark a plus.&lt;/p&gt;"
+  },
+  {
+   "id": 8146951005,
+   "title": "Content Marketing Intern",
+   "updated_at": "@@ISO:-90@@",
+   "location": {
+    "name": "Remote"
+   },
+   "absolute_url": "https://job-boards.greenhouse.io/kraftonindia/jobs/8146951005",
+   "departments": [],
+   "content": "&lt;p&gt;Old posting about gaming content.&lt;/p&gt;"
+  }
+ ],
+ "meta": {
+  "total": 4
+ }
+}

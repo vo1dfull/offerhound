@@ -1,0 +1,33 @@
+{
+ "name": "Tentworks Interactive",
+ "description": "",
+ "jobs": [
+  {
+   "title": "Marketing Intern",
+   "shortcode": "52D18CB3E4",
+   "code": "",
+   "employment_type": "Internship",
+   "telecommuting": true,
+   "department": "Marketing",
+   "url": "https://apply.workable.com/j/52D18CB3E4",
+   "shortlink": "https://apply.workable.com/j/52D18CB3E4",
+   "application_url": "https://apply.workable.com/j/52D18CB3E4/apply",
+   "published_on": "@@DATE:-2@@",
+   "created_at": "@@DATE:-2@@",
+   "country": "India",
+   "city": "Bengaluru",
+   "state": "Karnataka",
+   "experience": "Internship",
+   "locations": [
+    {
+     "country": "India",
+     "countryCode": "IN",
+     "city": "Bengaluru",
+     "region": "Karnataka",
+     "hidden": false
+    }
+   ],
+   "description": "<p>Support outreach, Steam wishlist campaigns and Discord community for our strategy game.</p>"
+  }
+ ]
+}

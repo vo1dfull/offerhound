@@ -1,0 +1,279 @@
+# offerhound config
+# ------------------------------------------------------------------------------
+# This default is tuned for an India-based student hunting gaming growth/content
+# roles first, with cybersecurity and software as backups. Change anything.
+# After editing, run:  offerhound score --rescore
+# Unknown keys are an error (so typos never fail silently).
+# ------------------------------------------------------------------------------
+
+# ============================== WHAT YOU WANT =================================
+# Tracks = the kinds of roles you want. A job must hit at least one track's
+# title_keywords to be considered. Weight 1.0 = top priority, lower = backup.
+
+[[tracks]]
+name = "Gaming growth & content"
+weight = 1.0
+title_keywords = [
+  "growth", "marketing", "content", "community", "social media", "creator", "influencer",
+  "partnerships", "brand", "copywriter", "copywriting", "esports", "publishing",
+  "user acquisition", "go-to-market", "communications", "pr", "ghostwriter", "writer",
+  "strategist", "outreach", "lead generation", "business development",
+]
+description_keywords = [
+  "gaming", "games", "video games", "mobile games", "esports", "players", "discord", "twitch",
+  "youtube", "steam", "linkedin", "content strategy", "content calendar", "community management",
+  "creators", "influencers", "social media", "analytics", "engagement", "impressions", "b2b",
+  "outreach", "lead generation", "sales navigator", "copywriting", "research",
+]
+
+[[tracks]]
+name = "Cybersecurity"
+weight = 0.8
+title_keywords = [
+  "security", "cyber", "cybersecurity", "soc", "appsec", "application security", "pentest",
+  "penetration", "threat", "infosec", "vulnerability", "red team", "blue team", "grc",
+  "trust and safety", "anti-cheat", "fraud", "detection", "incident response",
+]
+description_keywords = [
+  "siem", "incident response", "owasp", "burp", "nmap", "wireshark", "splunk", "vulnerability",
+  "threat intelligence", "malware", "linux", "python", "network security", "anti-cheat", "ctf",
+  "iso 27001", "phishing", "risk",
+]
+
+[[tracks]]
+name = "Software engineering"
+weight = 0.7
+title_keywords = [
+  "software", "developer", "engineer", "engineering", "backend", "frontend", "full stack",
+  "full-stack", "sde", "web developer", "python", "automation", "devops", "qa",
+]
+description_keywords = [
+  "python", "javascript", "typescript", "react", "node", "sql", "git", "api", "linux", "c++",
+  "data structures", "algorithms", "docker", "aws",
+]
+
+# ============================== HARD FILTERS ==================================
+[search]
+max_age_days = 30            # ignore postings older than this
+max_years_experience = 1     # "3+ years experience" gets filtered out
+exclude_title = [
+  "senior", "sr", "lead", "principal", "staff", "director", "head", "vp", "vice president",
+  "chief", "architect", "manager", "president", "expert",
+]
+# Titles containing these are allowed even if they hit exclude_title above.
+exclude_title_exceptions = ["lead generation", "community manager", "social media manager", "content manager"]
+
+[search.location]
+remote = true
+hybrid = true
+# Remote jobs limited to a region must mention one of these to pass.
+remote_regions_ok = ["india", "asia", "apac", "south asia", "worldwide", "anywhere", "global"]
+# On-site / hybrid jobs must be in one of these places.
+# Open to relocating? Add "bengaluru", "bangalore", "pune", "mumbai", "hyderabad".
+onsite = [
+  "delhi", "new delhi", "delhi ncr", "ncr", "noida", "greater noida", "gurugram", "gurgaon",
+  "ghaziabad", "faridabad",
+]
+# Anything that says these is out.
+reject_phrases = [
+  "us citizens only", "must be a us citizen", "u.s. citizenship", "security clearance",
+  "must reside in the us", "must be located in the united states", "authorized to work in the united states",
+  "right to work in the uk", "must be based in the uk", "eu work permit",
+  # "unpaid",   # uncomment to skip unpaid internships
+]
+
+# ================================ SCORING =====================================
+[scoring]
+min_score = 45          # below this a job is hidden (still visible under "Filtered")
+industry_bonus = 12     # bonus for jobs in your industry
+industry_keywords = [
+  "game", "games", "gaming", "esports", "e-sports", "video game", "mobile game", "publisher",
+  "twitch", "discord", "steam", "playstation", "xbox", "nintendo", "roblox", "unreal",
+]
+level_bonus = 8         # bonus for intern / junior / entry-level titles
+skills_bonus_max = 8    # bonus when the job mentions skills from your profile
+
+# =============================== AI (optional) ================================
+# Without AI, offerhound still works: keyword scoring + reordering your real bullets.
+# With AI, it also reads each job like a recruiter and rephrases bullets (fact-checked).
+# AI turns on automatically once the API key below is in your .env file.
+#
+# Free option (no card): Groq. Get a key at https://console.groq.com/keys
+[llm]
+provider = "openai_compatible"
+base_url = "https://api.groq.com/openai/v1"
+model = "openai/gpt-oss-120b"
+api_key_env = "OFFERHOUND_API_KEY"
+max_scores_per_run = 25          # cost/rate-limit guard
+min_keyword_score_for_llm = 35   # only AI-review jobs that already look relevant
+#
+# Other options (swap the three lines above):
+#   Gemini:     base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"  model = "gemini-flash-latest"
+#   OpenAI:     base_url = "https://api.openai.com/v1"                                 model = "<model name>"
+#   OpenRouter: base_url = "https://openrouter.ai/api/v1"                              model = "<provider/model>"
+#   Ollama (local, free, private; a 7-8B model fits a 6GB GPU):
+#               base_url = "http://localhost:11434/v1"   model = "llama3.1:8b"   (no key needed)
+#   Claude:     provider = "anthropic"   model = "<claude model name>"   (base_url not needed)
+#   No AI:      provider = "none"
+
+# ============================ WHERE TO LOOK ===================================
+# Companies are pulled straight from their official job board API.
+# ats = "auto" finds the platform for you (cached). Pin ats + slug when you know it:
+# the slug is in their careers URL, e.g. job-boards.greenhouse.io/kraftonindia -> "kraftonindia".
+# industry = true gives the industry bonus.
+
+# --- Gaming (verified boards) ---
+[[companies]]
+name = "KRAFTON India"
+ats = "greenhouse"
+slug = "kraftonindia"
+industry = true
+
+[[companies]]
+name = "Dream Sports"
+ats = "lever"
+slug = "dreamsports"
+industry = true
+
+[[companies]]
+name = "Scopely"
+ats = "greenhouse"
+slug = "scopely"
+industry = true
+
+[[companies]]
+name = "Sony Interactive Entertainment"
+ats = "greenhouse"
+slug = "sonyinteractiveentertainmentglobal"
+industry = true
+
+[[companies]]
+name = "Zynga"
+ats = "greenhouse"
+slug = "zyngacareers"
+industry = true
+
+[[companies]]
+name = "Gram Games"
+ats = "greenhouse"
+slug = "gramgamescareers"
+industry = true
+
+[[companies]]
+name = "Crystal Dynamics"
+ats = "greenhouse"
+slug = "crystaldynamics"
+industry = true
+
+[[companies]]
+name = "Haven Studios"
+ats = "greenhouse"
+slug = "haven"
+industry = true
+
+# --- Gaming (auto-discovered; run `offerhound discover "Name"` to check) ---
+[[companies]]
+name = "Discord"
+industry = true
+
+[[companies]]
+name = "Epic Games"
+industry = true
+
+[[companies]]
+name = "Roblox"
+industry = true
+
+[[companies]]
+name = "Riot Games"
+industry = true
+
+[[companies]]
+name = "Niantic"
+industry = true
+
+[[companies]]
+name = "Games24x7"
+industry = true
+
+[[companies]]
+name = "Nazara Technologies"
+industry = true
+
+[[companies]]
+name = "SuperGaming"
+industry = true
+
+[[companies]]
+name = "Moonfrog Labs"
+industry = true
+
+[[companies]]
+name = "Nodwin Gaming"
+industry = true
+
+[[companies]]
+name = "Mobile Premier League"
+industry = true
+
+[[companies]]
+name = "WinZO"
+industry = true
+
+[[companies]]
+name = "ESL FACEIT Group"
+industry = true
+
+# --- Cybersecurity ---
+[[companies]]
+name = "Cloudflare"
+
+[[companies]]
+name = "HackerOne"
+
+[[companies]]
+name = "Bugcrowd"
+
+[[companies]]
+name = "CloudSEK"
+
+[[companies]]
+name = "Cyble"
+
+# ============================ PUBLIC JOB BOARDS ===============================
+# Official APIs only, polled gently. They ask for credit: offerhound shows "via X"
+# on every job and links back to them.
+
+[boards.himalayas]
+enabled = true
+queries = [
+  "marketing intern", "community manager", "content marketing", "social media",
+  "growth marketing", "gaming", "security intern", "software engineer intern",
+]
+country = "IN"     # only jobs open to applicants in India
+max_pages = 2
+
+[boards.remoteok]
+enabled = true
+tags = ["marketing", "security", "community"]
+
+[boards.remotive]
+enabled = true
+categories = []    # empty = their whole feed (it's small); filtered locally
+
+# ============================== NOTIFICATIONS =================================
+# Optional. Put the secrets in .env, never here.
+[notify]
+min_score = 70
+discord_webhook_env = "OFFERHOUND_DISCORD_WEBHOOK"
+telegram_bot_token_env = "OFFERHOUND_TELEGRAM_TOKEN"
+telegram_chat_id_env = "OFFERHOUND_TELEGRAM_CHAT_ID"
+
+# ================================ APPLYING ====================================
+[apply]
+# "" = Playwright's Chromium (run `playwright install chromium` once).
+# Windows tip: "msedge" uses the Edge that's already installed, no download.
+browser_channel = ""
+follow_up_days = 7      # nudge you to follow up after this many days
+ghost_after_days = 30   # auto-mark as ghosted after this many days of silence
+resume_pdf = true

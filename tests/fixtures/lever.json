@@ -1,0 +1,40 @@
+[
+ {
+  "id": "c8583267-3f16-4999-9669-433b5a933f8b",
+  "text": "Game Community Associate (Intern)",
+  "categories": {
+   "location": "Gurugram",
+   "team": "Dream Game Studios - Marketing",
+   "commitment": "Internship",
+   "allLocations": [
+    "Gurugram"
+   ]
+  },
+  "hostedUrl": "https://jobs.lever.co/dreamsports/c8583267-3f16-4999-9669-433b5a933f8b",
+  "applyUrl": "https://jobs.lever.co/dreamsports/c8583267-3f16-4999-9669-433b5a933f8b/apply",
+  "createdAt": "@@MS:-2@@",
+  "workplaceType": "hybrid",
+  "descriptionPlain": "Dream Game Studios builds console-quality mobile games.",
+  "lists": [
+   {
+    "text": "What you'll do",
+    "content": "<li>Run our Discord community</li><li>Work with creators and influencers</li>"
+   }
+  ],
+  "additionalPlain": "Fresh graduates welcome."
+ },
+ {
+  "id": "aaaaaaaa-3f16-4999-9669-433b5a933f8b",
+  "text": "Backend Engineer",
+  "categories": {
+   "location": "Remote - US",
+   "team": "Platform",
+   "commitment": "Full-time"
+  },
+  "hostedUrl": "https://jobs.lever.co/dreamsports/aaaaaaaa-3f16-4999-9669-433b5a933f8b",
+  "applyUrl": "https://jobs.lever.co/dreamsports/aaaaaaaa-3f16-4999-9669-433b5a933f8b/apply",
+  "createdAt": "@@MS:0@@",
+  "workplaceType": "remote",
+  "descriptionPlain": "Build APIs in Python. Must be located in the United States."
+ }
+]

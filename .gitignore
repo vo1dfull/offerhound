@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Personal data: never commit these, even by accident
+offerhound.toml
+profile.toml
+.env
+*.db
+*.db-wal
+*.db-shm
+output/
+data/
+offerhound-export.csv
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

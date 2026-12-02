@@ -1,0 +1,20 @@
+{
+ "job-count": 1,
+ "jobs": [
+  {
+   "id": 123456,
+   "url": "https://remotive.com/remote-jobs/marketing/social-media-intern-123456",
+   "title": "Social Media Intern",
+   "company_name": "Arcadia",
+   "category": "Marketing",
+   "tags": [
+    "social media"
+   ],
+   "job_type": "internship",
+   "publication_date": "@@ISO:-1@@",
+   "candidate_required_location": "USA Only",
+   "salary": "",
+   "description": "<p>Social media for a games company.</p>"
+  }
+ ]
+}

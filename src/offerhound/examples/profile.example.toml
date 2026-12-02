@@ -1,0 +1,73 @@
+# Your profile: the ONLY source of truth about you.
+# ------------------------------------------------------------------------------
+# The AI is allowed to choose and rephrase what's here. It is never allowed to
+# add anything that isn't. Every number, tool and company it writes gets checked
+# against this file, so put your real wins here with real numbers.
+#
+# Replace every TODO. `offerhound doctor` lists the ones you missed.
+# This file stays on your computer. Never commit it.
+# ------------------------------------------------------------------------------
+
+[basics]
+first_name = "TODO"
+last_name = "TODO"
+email = "TODO@example.com"
+phone = "TODO +91 ..."
+location = "TODO City, India"
+headline = "TODO e.g. Growth & content for gaming brands | CS (Cybersecurity) undergrad"
+summary = "TODO two plain sentences about what you do and what you've achieved. No buzzwords."
+linkedin = "https://www.linkedin.com/in/TODO"
+github = ""
+portfolio = ""
+current_company = ""   # used for "Current company" form fields
+
+# One block per role, most recent first. Bullets: action + what + result (with numbers).
+[[experience]]
+company = "TODO Company"
+title = "TODO Title"
+start = "TODO Mon YYYY"
+end = ""               # empty = Present
+location = "Remote"
+bullets = [
+  "TODO Grew X by Y% by doing Z",
+  "TODO Built/ran/wrote ... resulting in ...",
+]
+
+[[education]]
+school = "TODO University"
+degree = "TODO B.Tech, Computer Science"
+start = "TODO"
+end = "TODO (expected)"
+location = ""
+grade = ""             # e.g. "CGPA 8.4/10", leave empty to hide
+details = []           # e.g. ["Relevant coursework: Data Structures, Networks"]
+
+# Projects matter a lot for students. Add your best 2-4.
+# [[projects]]
+# name = "offerhound"
+# url = "https://github.com/you/offerhound"
+# tech = ["Python", "SQLite", "Playwright"]
+# bullets = ["Built an open-source job hunting copilot that ..."]
+
+[skills]
+core = []        # e.g. ["Content strategy", "LinkedIn ghostwriting", "Community management"]
+tools = []       # e.g. ["LinkedIn Sales Navigator", "Canva", "Notion"]
+technical = []   # e.g. ["Python", "C++", "Linux", "Wireshark"]
+
+certifications = []
+achievements = []
+
+# Answers to the questions every application asks. Used by the form copilot.
+# Sensitive questions (gender, caste, religion, disability...) are NEVER auto-filled.
+[answers]
+work_authorization = "TODO e.g. Yes, I'm authorized to work in India."
+sponsorship = "TODO e.g. No sponsorship needed for roles in India."
+start_date = "TODO e.g. Immediately for remote internships"
+notice_period = "TODO e.g. None, I'm a student"
+expected_compensation = ""   # leave empty to always answer this yourself
+relocation = "TODO e.g. Open to relocating for the right role"
+how_did_you_hear = "Company careers page"
+
+# Exact question text -> your answer. Matched case-insensitively.
+[answers.custom]
+# "Why do you want to work in gaming?" = "..."

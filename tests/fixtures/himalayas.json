@@ -1,0 +1,45 @@
+{
+ "jobs": [
+  {
+   "title": "Community Manager (Junior)",
+   "excerpt": "Grow our gaming community",
+   "companyName": "Pixel Forge",
+   "companySlug": "pixel-forge",
+   "employmentType": "Full Time",
+   "minSalary": 12000,
+   "maxSalary": 18000,
+   "currency": "USD",
+   "seniority": [
+    "Entry-level"
+   ],
+   "locationRestrictions": [
+    "India",
+    "Philippines"
+   ],
+   "timezoneRestrictions": [],
+   "categories": [
+    "Community"
+   ],
+   "description": "<p>Run Discord and Twitch community programs. 1+ years of experience.</p>",
+   "pubDate": "@@EPOCH:-1@@",
+   "expiryDate": "@@EPOCH:30@@",
+   "applicationLink": "https://himalayas.app/companies/pixel-forge/jobs/community-manager-junior/apply",
+   "guid": "https://himalayas.app/companies/pixel-forge/jobs/community-manager-junior"
+  },
+  {
+   "title": "Senior Security Engineer",
+   "companyName": "SecureCo",
+   "seniority": [
+    "Senior"
+   ],
+   "locationRestrictions": [],
+   "description": "<p>Lead security.</p>",
+   "pubDate": "@@EPOCH:0@@",
+   "applicationLink": "https://himalayas.app/companies/secureco/jobs/sse/apply",
+   "guid": "https://himalayas.app/companies/secureco/jobs/sse"
+  }
+ ],
+ "totalCount": 2,
+ "offset": 0,
+ "limit": 20
+}
