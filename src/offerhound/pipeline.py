@@ -42,6 +42,7 @@ class Report:
     filtered: int = 0
     llm_scored: int = 0
     skipped_sources: list[str] = field(default_factory=list)
+    unresolved: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -61,6 +62,7 @@ class Hunter:
         self.llm = LLM(cfg.llm)
         self.log = log
         self._lock = threading.Lock()
+        self._unresolved: list[str] = []
 
     # ------------------------------------------------------------ companies
     def resolve_company(self, c: Company) -> tuple[str, str] | None:
@@ -75,13 +77,14 @@ class Hunter:
             self.db.cache_company(c.name, hits[0].ats, hits[0].slug)
             self.log(f"  found {c.name} on {hits[0].ats} ({hits[0].slug}, {hits[0].jobs} open jobs)")
             return hits[0].ats, hits[0].slug
-        self.db.cache_company(c.name, "", "")  # remember the miss; `discover --refresh` retries
-        self.log(f"  couldn't find {c.name} on a supported ATS. Add it with `offerhound discover`.")
+        self.db.cache_company(c.name, "", "")  # remember the miss; `offerhound discover` retries
+        self._unresolved.append(c.name)
         return None
 
     # ---------------------------------------------------------------- fetch
     def fetch(self, force: bool = False) -> Report:
         rep = Report()
+        self._unresolved = []
         companies = [c for c in self.cfg.companies if c.enabled]
 
         def fetch_company(c: Company) -> tuple[str, list[Job] | None, str | None, str]:
@@ -142,6 +145,7 @@ class Hunter:
             self.db.mark_fetched(name)
             rep.fetched[name] = len(jobs)
             rep.new += st["new"]
+        rep.unresolved = sorted(self._unresolved)
         return rep
 
     # ---------------------------------------------------------------- score
