@@ -84,6 +84,8 @@ a { color: var(--blaze-ink); }
   background: var(--blaze-wash); border-radius: 0 var(--radius-s) var(--radius-s) 0;
 }
 .banner ul { margin: 6px 0 0; padding-left: 18px; }
+.banner p { margin: 4px 0 0; }
+.banner code { font-size: .92em; padding: 1px 5px; border-radius: 4px; background: rgba(0, 0, 0, .25); }
 .filters {
   display: flex; gap: 12px; align-items: center; padding: 12px 20px; color: var(--moss); flex-wrap: wrap;
 }
@@ -146,6 +148,7 @@ kbd {
 .d-score { display: flex; gap: 22px; align-items: flex-end; margin: 18px 0 6px; flex-wrap: wrap; }
 .d-score .big { font: 600 64px/.85 var(--display); font-stretch: 75%; letter-spacing: -2px; }
 .d-score .big.hot { color: var(--blaze-ink); }
+.d-score .big.none { color: var(--line); }
 .d-score .parts { color: var(--moss); font-size: 13px; line-height: 1.7; }
 .d-score .parts b { color: var(--ink); font-weight: 600; }
 .why { margin: 14px 0 0; padding: 0; list-style: none; }
@@ -191,7 +194,7 @@ kbd {
 .col .row .c { font-size: 12.5px; }
 
 /* ---------- stats ---------- */
-.stats { padding: 4px 20px 30px; display: grid; gap: 28px; max-width: 980px; }
+.stats { padding: 22px 20px 30px; display: grid; gap: 36px; max-width: 980px; }
 .figures { display: flex; gap: 40px; flex-wrap: wrap; }
 .fig b { display: block; font: 600 48px/1 var(--display); font-stretch: 75%; }
 .fig span { color: var(--moss); }

@@ -70,6 +70,11 @@
     return `${Math.round(s / 86400)}d ago`;
   };
   const heat = (s) => (s >= 75 ? "hot" : s >= 55 ? "warm" : "");
+  // "2026-10-20" -> "Oct 20" (parsed as a local date, not UTC midnight)
+  const weekOf = (d) => {
+    const [y, m, day] = String(d).split("-").map(Number);
+    return day ? new Date(y, m - 1, day).toLocaleDateString([], { month: "short", day: "numeric" }) : String(d);
+  };
 
   // ---------------------------------------------------------------- state
   // pipelineView: "board" shows columns; "detail" shows the two-pane view for one application.
@@ -104,6 +109,15 @@
     }
     $("#meta").textContent = s.last_fetch ? `Last hunt ${ago(s.last_fetch)}` : "No hunt yet";
     if (state.min === "") $("#min").placeholder = String(s.min_score);
+    const sb = $("#setup");
+    const todos = s.profile_todos || [];
+    if (todos.length) {
+      put(sb,
+        el("b", { text: `Your profile has ${todos.length} unfinished field${todos.length > 1 ? "s" : ""}` }),
+        el("p", {}, "Tailored resumes leave TODO fields out. Fix them with ",
+          el("code", { text: "offerhound edit profile" }), ` (${todos.slice(0, 3).join(", ")}${todos.length > 3 ? ", ..." : ""}).`));
+      sb.classList.remove("hidden");
+    } else sb.classList.add("hidden");
     const fb = $("#followups");
     if (s.follow_ups.length) {
       put(fb, 
@@ -222,7 +236,7 @@
       el("div", {}, el("h3", { class: "section", text: "Applications per week" }),
         s.weekly_applied.length
           ? el("div", { class: "bars" }, s.weekly_applied.map((w) =>
-            el("div", { title: `Week ${w.week}: ${w.n}` }, String(w.n), el("i", { style: `height:${(w.n / maxW) * 100}%` }), w.week.slice(5))))
+            el("div", { title: `Week of ${weekOf(w.week)}: ${w.n}` }, String(w.n), el("i", { style: `height:${(w.n / maxW) * 100}%` }), weekOf(w.week))))
           : el("p", { class: "empty", text: "Nothing yet. Your weekly rhythm shows up here once you start applying." })),
       el("div", {}, el("h3", { text: "Where jobs drop off" }),
         el("ul", { class: "funnel" }, funnelRows.map(([label, n]) =>
@@ -298,7 +312,7 @@
           j.url ? el("a", { href: j.url, target: "_blank", rel: "noopener noreferrer", text: "Open posting" }) : null,
           j.attribution ? el("span", { text: j.attribution }) : null)),
       el("div", { class: "d-score" },
-        el("div", { class: `big ${heat(j.score || 0)}`, text: j.score ?? "--" }),
+        el("div", { class: `big ${j.score == null ? "none" : heat(j.score)}`, text: j.score ?? "--" }),
         el("div", { class: "parts" },
           el("div", {}, "Keyword fit ", el("b", { text: j.keyword_score ?? "--" })),
           el("div", {}, "AI review ", el("b", { text: j.llm_score ?? (s.llm ? "not reviewed yet" : "off") })),

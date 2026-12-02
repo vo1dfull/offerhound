@@ -258,6 +258,9 @@ def make_handler(hunter: Hunter, token: str, port: int, tasks: Tasks):  # noqa: 
                         "llm_model": hunter.cfg.llm.model if hunter.llm.enabled else "",
                         "can_apply": can_apply,
                         "name": hunter.profile.basics.first_name,
+                        "profile_todos": [
+                            t for t in hunter.profile.todo_fields() if not t.startswith("answers.")
+                        ],
                         "min_score": hunter.cfg.scoring.min_score,
                         "statuses": list(STATUSES),
                         "last_fetch": db.get_meta("last_run", ""),
@@ -398,7 +401,8 @@ def serve(hunter: Hunter, port: int = 8765, open_browser: bool = True) -> None:
         raise SystemExit(f"Port {port} is busy. Try: offerhound dashboard --port {port + 1}") from None
     url = f"http://127.0.0.1:{port}/#t={token}"
     print(
-        f"\n  offerhound dashboard running at:\n\n    {url}\n\n  (only reachable from this computer; Ctrl+C to stop)\n"
+        f"\n  offerhound dashboard running at:\n\n    {url}\n\n  (only reachable from this computer; Ctrl+C to stop)\n",
+        flush=True,
     )
     if open_browser:
         import webbrowser

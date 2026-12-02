@@ -447,7 +447,8 @@ class DB:
         weekly = [
             dict(r)
             for r in self._all(
-                """SELECT strftime('%Y-%W', applied_at) AS week, COUNT(*) AS n FROM jobs
+                # week = the Monday it starts on, so the chart can say "Oct 20" instead of "43"
+                """SELECT date(applied_at, 'weekday 0', '-6 days') AS week, COUNT(*) AS n FROM jobs
                    WHERE applied_at IS NOT NULL GROUP BY week ORDER BY week DESC LIMIT 12"""
             )
         ]
@@ -455,8 +456,8 @@ class DB:
             "counts": counts,
             "total": sum(counts.values()),
             "applied_total": applied,
-            "response_rate": round(100 * responded / applied, 1) if applied else None,
-            "interview_rate": round(100 * (counts["interviewing"] + counts["offer"]) / applied, 1)
+            "response_rate": round(100 * responded / applied) if applied else None,
+            "interview_rate": round(100 * (counts["interviewing"] + counts["offer"]) / applied)
             if applied
             else None,
             "weekly_applied": list(reversed(weekly)),
