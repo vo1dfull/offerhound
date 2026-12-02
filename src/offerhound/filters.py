@@ -67,6 +67,19 @@ _SENIOR_LEVELS = {
     "mid",
     "mid-level",
 }
+_JUNIOR_LEVELS = {"entry-level", "entry level", "entry", "internship", "intern", "junior", "graduate"}
+
+
+def _wrong_seniority(levels: list[str], max_years: int) -> bool:
+    """Board-provided seniority tags that clearly don't fit your experience level."""
+    if max_years <= 2:
+        return all(lv in _SENIOR_LEVELS for lv in levels)
+    if max_years <= 4:
+        return all(lv in _SENIOR_LEVELS - {"mid", "mid-level"} for lv in levels)
+    if max_years >= 6:
+        return all(lv in _JUNIOR_LEVELS for lv in levels)
+    return False
+
 
 _YEARS_RE = re.compile(
     r"(?:(?:minimum|min\.?|at least|over)\s+(?:of\s+)?)?"
@@ -189,7 +202,7 @@ def check(job: dict[str, Any], cfg: Config) -> FilterResult:
     level = fold((job.get("extra") or {}).get("level") or "")
     if level:
         levels.append(level)
-    if levels and all(lv in _SENIOR_LEVELS for lv in levels):
+    if levels and _wrong_seniority(levels, s.max_years_experience):
         return FilterResult(False, f"seniority: {', '.join(levels)}")
 
     title_hit = any(matches(title, t.title_keywords) for t in cfg.tracks)

@@ -187,17 +187,7 @@ class LocationRules:
     remote: bool = True
     hybrid: bool = True
     # A remote job restricted to regions must include one of these to pass.
-    remote_regions_ok: list[str] = field(
-        default_factory=lambda: [
-            "india",
-            "asia",
-            "apac",
-            "worldwide",
-            "anywhere",
-            "global",
-            "south asia",
-        ]
-    )
+    remote_regions_ok: list[str] = field(default_factory=lambda: ["worldwide", "anywhere", "global"])
     # On-site / hybrid jobs must be in one of these places.
     onsite: list[str] = field(default_factory=list)
     # If a job says any of these, it is out no matter what.
