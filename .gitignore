@@ -12,7 +12,12 @@ venv/
 # Personal data: never commit these, even by accident
 offerhound.toml
 profile.toml
+profile.backup-*.toml
 .env
+.env.*
+*.pdf
+*.docx
+!website/**/*.pdf
 *.db
 *.db-wal
 *.db-shm
