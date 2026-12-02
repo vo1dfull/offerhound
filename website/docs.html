@@ -3,13 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Guide: offerhound</title>
-  <meta name="description" content="Install offerhound, set up your profile, choose what to hunt, add AI, and apply with the form copilot.">
+  <meta name="description" content="Install offerhound, set it up from your resume, choose what to hunt, add AI, and apply with the form copilot.">
+  <meta name="theme-color" content="#e8ede4">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script src="site.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -19,7 +22,7 @@
       <span>offerhound</span>
     </a>
     <ul>
-      <li class="hide-sm"><a class="link" href="./#how">How it works</a></li>
+      <li class="hide-sm"><a class="link" href="./#funnel">What it does</a></li>
       <li><a class="btn small" href="https://github.com/vo1dfull/offerhound">Star on GitHub</a></li>
     </ul>
   </header>
@@ -44,33 +47,45 @@
       <p class="intro">Everything from installing to landing the interview. Commands work the same in Windows Command Prompt, PowerShell, and macOS/Linux terminals.</p>
 
       <h2 id="install">Install</h2>
-      <ol>
-        <li>Install <a href="https://www.python.org/downloads/">Python 3.11 or newer</a>. On Windows, tick <b>Add python.exe to PATH</b> in the installer.</li>
-        <li>Get the code and install it:</li>
-      </ol>
-<pre><code>git clone https://github.com/vo1dfull/offerhound
-cd offerhound
-pip install -e ".[apply]"</code></pre>
-      <p>The <code>[apply]</code> part adds Playwright, which powers PDF resumes and the form copilot. Then either download its browser once:</p>
+      <p>You need <a href="https://www.python.org/downloads/">Python 3.11 or newer</a>. On Windows, tick <b>Add python.exe to PATH</b> in the installer. Then pick one:</p>
+      <h3>pipx (recommended)</h3>
+<pre><code>pipx install git+https://github.com/vo1dfull/offerhound
+pipx inject offerhound playwright pypdf</code></pre>
+      <h3>uv</h3>
+<pre><code>uv tool install "offerhound[all] @ git+https://github.com/vo1dfull/offerhound"</code></pre>
+      <h3>pip</h3>
+<pre><code>pip install "offerhound[all] @ git+https://github.com/vo1dfull/offerhound"</code></pre>
+      <p>The core has no dependencies at all. The extras are optional: <code>playwright</code> makes PDF resumes and fills in application forms, <code>pypdf</code> reads PDF resumes during setup.</p>
+      <p>Playwright needs a browser. If you have Chrome or Edge installed, offerhound uses it and there's nothing else to do. Otherwise download Playwright's own copy once:</p>
 <pre><code>playwright install chromium</code></pre>
-      <p>or skip the download and use a browser you already have by setting <code>browser_channel = "msedge"</code> (every Windows PC has Edge) or <code>"chrome"</code> in <code>offerhound.toml</code>.</p>
+      <p>Want to hack on it instead? Clone the repo and run <code>pip install -e ".[dev]"</code>.</p>
 
       <h2 id="first-run">First run</h2>
-<pre><code>offerhound init        # creates your files
+<pre><code>offerhound init        # a few questions, then it builds your files
 offerhound doctor      # checks everything, tells you what's missing
 offerhound run         # first hunt
 offerhound dashboard   # opens your matches in the browser</code></pre>
-      <p><code>init</code> makes a private folder at <code>C:\Users\you\offerhound</code> (or <code>~/offerhound</code>) with three files:</p>
+      <p><code>init</code> asks what kind of roles you want, your level (intern to senior), where you want to work, whether remote is fine, which cities, and an industry if you care about one. It guesses your region from your time zone, so most answers are just Enter. Then it asks for an AI key (optional, skip it) and the path to your resume.</p>
+      <p>From that it writes a private folder at <code>C:\Users\you\offerhound</code> (or <code>~/offerhound</code>) with three files:</p>
       <table>
         <tr><th>File</th><th>What it's for</th></tr>
         <tr><td><code>profile.toml</code></td><td>Your real experience, skills and standard answers. The only source of truth about you.</td></tr>
-        <tr><td><code>offerhound.toml</code></td><td>What to hunt: roles, locations, companies, scoring, AI.</td></tr>
+        <tr><td><code>offerhound.toml</code></td><td>What to hunt: roles, locations, companies, scoring, AI. Comes with up to 40 company boards picked for your answers.</td></tr>
         <tr><td><code>.env</code></td><td>Secrets: your AI key and notification links. Never shared.</td></tr>
       </table>
+      <p>Prefer flags to questions? Everything has one:</p>
+<pre><code>offerhound init --roles software,data --level entry --region india --cities "Bengaluru, Pune" --resume cv.pdf --yes</code></pre>
+      <p>Run <code>offerhound init --help</code> for the full list. Running <code>init</code> again rewrites your hunt settings. It leaves your profile alone unless you hand it a resume, and then it keeps a backup of the old one.</p>
       <p>Want the folder somewhere else? Add <code>--home D:\hunt</code> to any command, or set the <code>OFFERHOUND_HOME</code> environment variable.</p>
 
       <h2 id="profile">Your profile</h2>
-      <p>This is the most important file. The AI may choose and rephrase what's here, and it is never allowed to add anything new. So:</p>
+      <p>This is the most important file. The AI may choose and rephrase what's here, and it is never allowed to add anything new.</p>
+      <h3>Building it from your resume</h3>
+      <p>If you gave <code>init</code> a resume, your profile is already filled in. To redo it later:</p>
+<pre><code>offerhound import-resume cv.pdf</code></pre>
+      <p>It reads PDF, DOCX, TXT, Markdown and <a href="https://jsonresume.org">JSON Resume</a> files. Your old profile is saved next to it as <code>profile.backup-&lt;date&gt;.toml</code> first. With an AI key set, the AI does the reading, and its output goes through the same fact-check as everything else: any line, number or name it can't find in your resume gets dropped, and you're told how many. Add <code>--no-ai</code> to use the built-in parser only.</p>
+      <p>Either way, give it a read. <code>offerhound edit profile</code> opens it in your editor.</p>
+      <h3>Making it good</h3>
       <ul>
         <li><b>Put your real numbers in.</b> "Wrote 77+ posts reaching 194,607 impressions" beats "Managed LinkedIn". The fact-check only lets through numbers that appear in the bullet being rewritten.</li>
         <li><b>List tools and skills you'd be fine being quizzed on.</b> Anything the AI mentions that isn't in your profile gets flagged or removed.</li>
@@ -86,7 +101,7 @@ offerhound dashboard   # opens your matches in the browser</code></pre>
       <p>The <code>[search]</code> section drops jobs that are too old, too senior (<code>max_years_experience</code>, <code>exclude_title</code>), in the wrong place, or that say a deal-breaker phrase like "US citizens only". Remote jobs limited to a region pass only if that region is in <code>remote_regions_ok</code>. On-site jobs must be in one of your <code>onsite</code> places.</p>
       <p>Nothing disappears silently. Every dropped job shows up under <b>Filtered out</b> in the dashboard with the exact reason, so you can tell if a rule is too strict.</p>
       <h3>Companies</h3>
-      <p>List the companies you'd love to work at. If you know their job board, pin it:</p>
+      <p><code>init</code> fills this in from a built-in list of 127 company boards that were checked to be live and to belong to the right company. Add the companies you'd love to work at. If you know their job board, pin it:</p>
 <pre><code>[[companies]]
 name = "KRAFTON India"
 ats = "greenhouse"
@@ -136,10 +151,12 @@ industry = true           # counts toward the industry bonus</code></pre>
       <h2 id="help">When something's off</h2>
       <h3>"It found nothing"</h3>
       <p>Open <b>Filtered out</b> in the dashboard. Every job there says why it was dropped. Usually it's location (add cities to <code>onsite</code>), seniority (raise <code>max_years_experience</code>) or a <code>min_score</code> that's too high.</p>
-      <h3>"A company was skipped"</h3>
-      <p>It probably uses a job board offerhound can't read yet (Workday, Keka, Darwinbox). Find a role on their careers page and use <b>Add a job</b> for it.</p>
+      <h3>"It says some companies aren't on a supported job board"</h3>
+      <p>They use a job board offerhound can't read yet (Workday, Keka, Darwinbox and a few others). <code>offerhound run</code> lists them once at the end. Find a role on their careers page and use <b>Add a job</b> for it, or remove them from <code>offerhound.toml</code>.</p>
       <h3>"No PDF resume"</h3>
-      <p>Run <code>playwright install chromium</code>, or set <code>browser_channel = "msedge"</code>. Until then, open the HTML resume and print it to PDF.</p>
+      <p>offerhound looks for Playwright's Chromium first, then Edge and Chrome. <code>offerhound doctor</code> tells you which one it found. If none, run <code>playwright install chromium</code>. Until then, open the HTML resume and print it to PDF.</p>
+      <h3>"My profile has TODOs"</h3>
+      <p>That's on purpose: anything the resume didn't say (your city, work authorization, start date) is left as <code>TODO</code> rather than guessed. The dashboard shows a banner until they're filled in, and <code>offerhound doctor</code> lists them. Fields still marked TODO are never used.</p>
       <h3>"Port 8765 is busy"</h3>
       <p><code>offerhound dashboard --port 8766</code></p>
       <h3>Anything else</h3>
@@ -150,7 +167,7 @@ industry = true           # counts toward the industry bonus</code></pre>
   <footer>
     <div class="wrap">
       <span>offerhound is free and MIT licensed. Built by <a href="https://adarshchaudhary.xyz">Adarsh Chaudhary</a>.</span>
-      <span><a href="https://github.com/vo1dfull/offerhound">GitHub</a> &nbsp; <a href="./">Home</a></span>
+      <span><a href="https://github.com/vo1dfull/offerhound">GitHub</a> &nbsp; <a href="./">Home</a> &nbsp; <a href="https://github.com/vo1dfull/offerhound/issues">Report a problem</a></span>
     </div>
   </footer>
 </body>

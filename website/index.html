@@ -3,73 +3,161 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; base-uri 'none'; form-action 'none'">
   <title>offerhound: the job hunter that won't lie on your resume</title>
-  <meta name="description" content="Open-source, local-first job hunting copilot. Pulls roles from official job board APIs, scores them against you, tailors your resume from real facts only, and pre-fills applications. You click submit.">
-  <meta property="og:title" content="offerhound">
-  <meta property="og:description" content="Finds the jobs. Tailors the resume. Never makes stuff up.">
-  <meta property="og:image" content="assets/dashboard.png">
+  <meta name="description" content="Free, open-source job hunting tool that runs on your computer. Pulls jobs from official company job boards, filters and ranks them, writes your resume from real facts only, and pre-fills applications. You click submit.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://vo1dfull.github.io/offerhound/">
+  <meta property="og:title" content="offerhound: finds the jobs, tailors the resume, never makes stuff up">
+  <meta property="og:description" content="8,188 postings in, 22 worth reading. A local-first job hunting tool with a fact-check on every resume line.">
+  <meta property="og:image" content="https://vo1dfull.github.io/offerhound/assets/social.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#e8ede4">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script src="site.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="wrap nav">
-    <a class="logo" href="./" aria-label="offerhound home">
-      <img src="assets/logo.svg" width="36" height="36" alt="">
-      <span>offerhound</span>
-    </a>
-    <ul>
-      <li class="hide-sm"><a class="link" href="#how">How it works</a></li>
-      <li class="hide-sm"><a class="link" href="docs.html">Docs</a></li>
-      <li><a class="btn small" href="https://github.com/vo1dfull/offerhound">Star on GitHub</a></li>
-    </ul>
-  </header>
 
-  <main id="main">
-    <div class="wrap hero">
-      <h1><span>Finds the jobs.</span><span>Tailors the resume.</span><span>Never makes stuff up.</span></h1>
-      <div class="hero-row">
-      <div>
-        <p class="lede">An open-source job hunting copilot that runs on your laptop. It pulls roles from official job board APIs, scores them against you, rewrites your resume from your real facts only, and fills in applications so all you do is review and hit submit.</p>
-        <div class="ctas">
-          <a class="btn go" href="#start">Get started</a>
-          <a class="btn" href="https://github.com/vo1dfull/offerhound">View the code</a>
+  <div class="hero-bg">
+    <header class="wrap nav">
+      <a class="logo" href="./" aria-label="offerhound home">
+        <img src="assets/logo.svg" width="36" height="36" alt="">
+        <span>offerhound</span>
+      </a>
+      <ul>
+        <li class="hide-sm"><a class="link" href="#funnel">What it does</a></li>
+        <li class="hide-sm"><a class="link" href="#start">Install</a></li>
+        <li class="hide-sm"><a class="link" href="docs.html">Guide</a></li>
+        <li><a class="btn small" href="https://github.com/vo1dfull/offerhound">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.3l2 4.2 4.6.6-3.4 3.2.9 4.6L8 11.6l-4.1 2.3.9-4.6L1.4 6.1 6 5.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          Star on GitHub</a></li>
+      </ul>
+    </header>
+
+    <div class="wrap hero" id="main">
+      <h1>
+        <span class="l"><span>Finds the jobs.</span></span>
+        <span class="l"><span>Tailors the resume.</span></span>
+        <span class="l"><span><span class="scribble">Never<svg viewBox="0 0 240 18" preserveAspectRatio="none" aria-hidden="true"><path d="M3 12c38-5 92-9 150-8 30 0 58 2 84 6"/></svg></span> makes stuff up.</span></span>
+      </h1>
+      <div class="hero-copy">
+        <p class="lede">offerhound is a job hunting tool that runs on your own computer. Every morning it checks hundreds of company job boards, drops the roles that don't fit you, ranks the rest, and writes a resume for each one using only things you've actually done.</p>
+
+        <div class="install" role="group" aria-label="Install command">
+          <code id="hero-cmd">pipx install git+https://github.com/vo1dfull/offerhound</code>
+          <button class="copy" type="button" data-copy-text="hero-cmd">Copy</button>
         </div>
-        <p class="fine">Free and MIT licensed. No account, no server, no tracking.</p>
+        <p class="fine">Free and MIT licensed. Python 3.11+ on Windows, macOS or Linux. No account, no server, nothing to sign up for. <a href="#start">Other ways to install</a></p>
       </div>
 
-      <figure class="check" id="check" aria-label="Example: the fact-check catching an AI-invented claim">
-        <h2>What happens when the AI gets creative</h2>
-        <button class="replay" id="replay" type="button" hidden>Replay</button>
-        <p class="who">Your profile says</p>
-        <blockquote>Wrote 77+ organic LinkedIn posts that reached 194,607 impressions</blockquote>
-        <p class="who">The AI rewrote it as</p>
-        <p class="ai" id="ai" aria-live="off">Drove <mark>300K+</mark> impressions with 77+ data-driven LinkedIn posts built in <mark>HubSpot</mark></p>
-        <ul class="notes">
-          <li>"300K" isn't in your profile</li>
-          <li>"HubSpot" isn't anywhere in your profile</li>
-        </ul>
-        <div class="verdict">
-          <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6.5 11.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Kept your original wording. Nothing invented goes on your resume.
+      <figure class="live" id="live" aria-label="Example terminal output of offerhound run">
+        <div class="live-bar">
+          <span>Terminal</span>
+          <button class="replay" type="button" hidden>Replay</button>
         </div>
+        <div class="live-body">
+          <div class="ln cmd" data-type>$ offerhound run</div>
+          <div class="ln"> </div>
+          <div class="ln">  hunting... (02 Dec 09:14)</div>
+          <div class="ln">  <b class="ok">OK</b>   fetched <span data-count="8188">8188</span> postings from <span data-count="43">43</span> source(s), 8188 new, 0 closed</div>
+          <div class="ln">  <b class="ok">OK</b>   scored <span data-count="27">27</span>, filtered out <span data-count="7630">7630</span></div>
+          <div class="ln"> </div>
+          <div class="ln">  <b>Top new matches</b></div>
+          <div class="ln">   <b class="hi"> 81</b> 3f9a1c2  Software Engineer, New Grad (Backend)  @ Quillstack</div>
+          <div class="ln">   <b class="hi"> 81</b> b71e0d4  Junior Site Reliability Engineer  @ Orbitly</div>
+          <div class="ln">   <b class="hi"> 77</b> 0c55e9a  Junior Data Engineer  @ Tidewater Analytics</div>
+          <div class="ln">   <b class="mid"> 73</b> 9d2f6b1  Software Engineer I, Platform  @ Copperleaf Health</div>
+          <div class="ln">   <b class="mid"> 68</b> e40a7c3  Analytics Engineer (Entry Level)  @ Mossgrid</div>
+          <div class="ln"> </div>
+          <div class="ln">  Review them: offerhound dashboard</div>
+        </div>
+        <figcaption>Counts are from a real run. The companies in the list are made up.</figcaption>
       </figure>
-      </div>
     </div>
+  </div>
 
-    <section id="how">
+  <main>
+    <section class="funnel" id="funnel" aria-labelledby="funnel-h">
+      <div class="funnel-stage">
+        <div class="wrap">
+          <p class="kicker">One real morning, 2 December 2026</p>
+          <h2 id="funnel-h">8,188 postings in. 22 worth reading.</h2>
+          <p class="funnel-sub">Set up for entry-level software and data jobs, in India or remote. offerhound read every posting so the person didn't have to, and it took about a minute and a half.</p>
+
+          <div class="funnel-grid">
+            <div class="counter" aria-hidden="true">
+              <b id="count">22</b>
+              <span id="count-label">left to read</span>
+            </div>
+            <ol class="sieve">
+              <li class="start"><b>8,188</b><span>postings from 43 company boards and remote job sites</span></li>
+              <li><b>&minus;536</b><span>duplicates, the same job listed on two boards</span></li>
+              <li><b>&minus;5,012</b><span>posted more than 30 days ago</span></li>
+              <li><b>&minus;1,672</b><span>too senior: senior, staff, lead, manager, 5+ years</span></li>
+              <li><b>&minus;734</b><span>not the kind of role you asked for</span></li>
+              <li><b>&minus;205</b><span>on-site somewhere you didn't pick</span></li>
+              <li><b>&minus;7</b><span>deal-breakers like "US citizens only", or a score under your minimum</span></li>
+              <li class="end"><b>22</b><span>left, each with a score and the reasons behind it</span></li>
+            </ol>
+          </div>
+
+          <div class="bar-wrap" aria-hidden="true">
+            <div class="bar"><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i><i class="s5"></i><i class="s6"></i><i class="s7"></i></div>
+            <span class="bar-tag">the 22, to scale</span>
+          </div>
+          <p class="funnel-note">None of the 8,166 rejects are hidden. They sit under <b>Filtered out</b> in the dashboard, each with the rule that caught it, so you can tell when a rule is too strict.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="truth" aria-labelledby="truth-h">
+      <div class="wrap truth-row">
+        <div class="sec-head">
+          <p class="kicker">The resume part</p>
+          <h2 id="truth-h">It won't put words in your mouth</h2>
+          <p>AI models love round numbers and tools you've never touched. Every bullet offerhound rewrites goes through a plain, boring fact-check against your own profile first.</p>
+          <ul class="checks">
+            <li>Every number has to appear in the line it came from.</li>
+            <li>Every tool, company and name has to be somewhere in your profile.</li>
+            <li>If either check fails, your original wording goes back in.</li>
+          </ul>
+          <p class="aside">It's about 130 lines of plain Python, no AI involved, in <a href="https://github.com/vo1dfull/offerhound/blob/main/src/offerhound/guard.py">guard.py</a>. Read it, it's short.</p>
+        </div>
+
+        <figure class="check" id="check" aria-label="Example: the fact-check catching an AI-invented claim">
+          <p class="check-title">What happens when the AI gets creative</p>
+          <button class="replay" id="replay" type="button" hidden>Replay</button>
+          <p class="who">Your profile says</p>
+          <blockquote>Wrote 77+ organic LinkedIn posts that reached 194,607 impressions</blockquote>
+          <p class="who">The AI rewrote it as</p>
+          <p class="ai" id="ai" aria-live="off">Drove <mark>300K+</mark> impressions with 77+ data-driven LinkedIn posts built in <mark>HubSpot</mark></p>
+          <ul class="notes">
+            <li>"300K" isn't in your profile</li>
+            <li>"HubSpot" isn't anywhere in your profile</li>
+          </ul>
+          <div class="verdict">
+            <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6.5 11.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Kept your original wording. Nothing invented goes on your resume.
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section id="how" aria-labelledby="how-h">
       <div class="wrap">
         <div class="sec-head">
-          <h2>How a hunt goes</h2>
-          <p>Run it once a day (or let your computer do it). Most of the work happens before you even open the dashboard.</p>
+          <h2 id="how-h">How a hunt goes</h2>
+          <p>Run it once a day, or let your computer do it for you. Most of the work is done before you open the dashboard.</p>
         </div>
-        <ol class="trail">
+        <ol class="trail" data-reveal>
           <li><div class="stop">1</div><h3>Fetch</h3><p>Pulls postings from the official job board APIs of companies you pick, plus remote boards. No scraping, no logins, nothing that gets you banned.</p></li>
           <li><div class="stop">2</div><h3>Filter</h3><p>Drops roles that are too senior, too old or in the wrong place. Every rejection comes with a reason you can check.</p></li>
-          <li><div class="stop">3</div><h3>Score</h3><p>Ranks what's left against the roles and skills you care about. Add any AI model, even a free local one, and it reads each job like a recruiter.</p></li>
+          <li><div class="stop">3</div><h3>Score</h3><p>Ranks what's left against the roles and skills you care about. Add any AI model, even a free local one, and it reads each job like a recruiter would.</p></li>
           <li><div class="stop">4</div><h3>Tailor</h3><p>Picks and rephrases your real resume bullets for the role. The fact-check reverts anything with a number or tool you never claimed.</p></li>
           <li><div class="stop">5</div><h3>Pre-fill</h3><p>Opens the real application and fills in the repetitive parts. You read it over and click Submit yourself.</p></li>
           <li><div class="stop">6</div><h3>Track</h3><p>Keeps every application in one place, nudges you to follow up after a week and marks long silences as ghosted.</p></li>
@@ -77,13 +165,36 @@
       </div>
     </section>
 
-    <section>
+    <section class="screens" aria-labelledby="screens-h">
       <div class="wrap">
         <div class="sec-head">
-          <h2>Things it will never do</h2>
+          <h2 id="screens-h">Your whole hunt on one screen</h2>
+          <p>Matches ranked with the reasons behind each score, your shortlist, applications and follow-ups. It runs in your browser, served from your own laptop, and only your laptop can open it.</p>
+        </div>
+        <figure class="shot-wrap">
+          <div class="shot"><img src="assets/dashboard.webp" width="2400" height="1500" alt="The offerhound dashboard: a ranked list of matching jobs on the left with scores from 68 to 81, and the selected job's score breakdown, actions and description on the right." loading="lazy"></div>
+        </figure>
+        <div class="pair">
+          <figure>
+            <div class="shot small"><img src="assets/filtered.webp" width="930" height="1041" alt="The Filtered out tab: each rejected job shows its reason, like title contains 'senior', posted 64 days ago, or on-site in London." loading="lazy"></div>
+            <figcaption><b>Filtered out.</b> Every reject shows the rule that caught it.</figcaption>
+          </figure>
+          <figure>
+            <div class="shot small"><img src="assets/progress.webp" width="825" height="870" alt="The Progress tab: applications sent, reply rate, interview rate, applications per week and where jobs drop off." loading="lazy"></div>
+            <figcaption><b>Progress.</b> Reply rate, interviews and where things stall.</figcaption>
+          </figure>
+        </div>
+        <p class="shot-cap">Screenshots use made-up companies. <code>python scripts/demo.py</code> builds the same demo on your machine.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="never-h">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2 id="never-h">Things it will never do</h2>
           <p>Mass-apply bots send hundreds of generic applications and get accounts banned. offerhound goes the other way, on purpose.</p>
         </div>
-        <ul class="rules">
+        <ul class="rules" data-reveal>
           <li><b>Click Submit for you</b><span>You read every application before it goes out. Always.</span></li>
           <li><b>Invent experience</b><span>Numbers and tools are checked against your profile before anything is used.</span></li>
           <li><b>Touch LinkedIn, Indeed or Naukri</b><span>Their terms ban automation. Paste those links in and it'll still tailor your resume for them.</span></li>
@@ -94,54 +205,56 @@
       </div>
     </section>
 
-    <section>
+    <section aria-labelledby="where-h">
       <div class="wrap">
         <div class="sec-head">
-          <h2>Where it looks</h2>
+          <h2 id="where-h">Where it looks</h2>
         </div>
         <p class="sources">Company job boards on <strong>Greenhouse</strong>, <strong>Lever</strong>, <strong>Ashby</strong>, <strong>Workable</strong> and <strong>SmartRecruiters</strong>. Remote boards like <strong>Himalayas</strong>, <strong>Remote OK</strong> and <strong>Remotive</strong>. And any job link you paste in.</p>
-        <p class="sources-note">Type a company's name and offerhound works out which job board they use. Boards that ask for credit get it: every job shows where it came from and links back.</p>
+        <p class="sources-note">It ships with 127 company boards that were checked by hand to be live and to belong to the right company, from Stripe and Notion to Razorpay and Swiggy. Type any other company's name and offerhound works out which board they use. Boards that ask for credit get it: every job links back to where it came from.</p>
       </div>
     </section>
 
-    <section>
-      <div class="wrap">
-        <div class="sec-head">
-          <h2>Your whole hunt on one screen</h2>
-          <p>Matches ranked with the reasons behind each score, your shortlist, application status and follow-ups. Runs in your browser, served from your own laptop.</p>
-        </div>
-        <figure>
-          <div class="shot"><img src="assets/dashboard.png" width="1360" height="820" alt="The offerhound dashboard: a ranked list of matching jobs on the left, and the selected job's score breakdown, actions and description on the right."></div>
-          <figcaption class="shot-cap">Sample data from fictional companies.</figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <section id="start">
+    <section id="start" aria-labelledby="start-h">
       <div class="wrap start">
         <div class="sec-head">
-          <h2>Up and running in five minutes</h2>
-          <p>Works on Windows, macOS and Linux with Python 3.11 or newer. The core has zero dependencies.</p>
-          <ol style="margin-top:28px">
-            <li>Install it and create your files.</li>
-            <li>Fill in <code>profile.toml</code> with your real experience. It's the only thing the AI is allowed to use.</li>
-            <li>Run <code>doctor</code>. It checks your setup and tells you exactly what's missing.</li>
+          <h2 id="start-h">Set up in about five minutes</h2>
+          <ol class="steps">
+            <li>Install it with whichever tool you already use.</li>
+            <li><code>offerhound init</code> asks what roles you want, what level, where, and where your resume is.</li>
+            <li>It builds your profile from the resume. Give it a quick read with <code>offerhound edit profile</code>. That file is the only thing the AI is allowed to use.</li>
             <li>Hunt, then open the dashboard.</li>
           </ol>
-          <p style="margin-top:6px"><a href="docs.html">Read the full guide</a></p>
+          <p class="fine">PDF resumes and the form filler use Chrome or Edge if you have either. If not, run <code>playwright install chromium</code> once. <a href="docs.html">The full guide</a> covers the rest.</p>
         </div>
+
         <div class="term">
-          <button class="copy" type="button" data-copy="cmds">Copy</button>
-<pre id="cmds"><span class="c"># get it</span>
-<span class="p">$ </span>git clone https://github.com/vo1dfull/offerhound
-<span class="p">$ </span>cd offerhound
-<span class="p">$ </span>pip install -e ".[apply]"
-<span class="c"># for PDF resumes + form pre-fill</span>
-<span class="p">$ </span>playwright install chromium
+          <div class="tabs" role="tablist" aria-label="Install with">
+            <button role="tab" type="button" aria-selected="true" aria-controls="t-pipx" id="tab-pipx">pipx</button>
+            <button role="tab" type="button" aria-selected="false" aria-controls="t-uv" id="tab-uv" tabindex="-1">uv</button>
+            <button role="tab" type="button" aria-selected="false" aria-controls="t-pip" id="tab-pip" tabindex="-1">pip</button>
+            <button class="copy" type="button" data-copy-pane>Copy</button>
+          </div>
+<pre role="tabpanel" id="t-pipx" aria-labelledby="tab-pipx"><span class="c"># install (playwright + pypdf add PDFs and resume import)</span>
+<span class="p">$ </span>pipx install git+https://github.com/vo1dfull/offerhound
+<span class="p">$ </span>pipx inject offerhound playwright pypdf
 
 <span class="c"># set up and hunt</span>
 <span class="p">$ </span>offerhound init
-<span class="p">$ </span>offerhound doctor
+<span class="p">$ </span>offerhound run
+<span class="p">$ </span>offerhound dashboard</pre>
+<pre role="tabpanel" id="t-uv" aria-labelledby="tab-uv" hidden><span class="c"># install with everything</span>
+<span class="p">$ </span>uv tool install "offerhound[all] @ git+https://github.com/vo1dfull/offerhound"
+
+<span class="c"># set up and hunt</span>
+<span class="p">$ </span>offerhound init
+<span class="p">$ </span>offerhound run
+<span class="p">$ </span>offerhound dashboard</pre>
+<pre role="tabpanel" id="t-pip" aria-labelledby="tab-pip" hidden><span class="c"># inside a virtual environment, ideally</span>
+<span class="p">$ </span>pip install "offerhound[all] @ git+https://github.com/vo1dfull/offerhound"
+
+<span class="c"># set up and hunt</span>
+<span class="p">$ </span>offerhound init
 <span class="p">$ </span>offerhound run
 <span class="p">$ </span>offerhound dashboard</pre>
         </div>
@@ -151,69 +264,9 @@
 
   <footer>
     <div class="wrap">
-      <span>offerhound is free and MIT licensed. Built by <a href="https://adarshchaudhary.xyz">Adarsh Chaudhary</a>.</span>
-      <span><a href="https://github.com/vo1dfull/offerhound">GitHub</a> &nbsp; <a href="docs.html">Docs</a></span>
+      <span>offerhound 0.2 is free and MIT licensed. Built by <a href="https://adarshchaudhary.xyz">Adarsh Chaudhary</a>.</span>
+      <span><a href="https://github.com/vo1dfull/offerhound">GitHub</a> &nbsp; <a href="docs.html">Guide</a> &nbsp; <a href="https://github.com/vo1dfull/offerhound/issues">Report a problem</a></span>
     </div>
   </footer>
-
-  <script>
-  (() => {
-    // One orchestrated moment: type the AI rewrite, flag the invented bits, show the verdict.
-    const box = document.getElementById("check");
-    const ai = document.getElementById("ai");
-    const replay = document.getElementById("replay");
-    const finalHTML = ai.innerHTML;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    function showFinal() {
-      ai.innerHTML = finalHTML;
-      box.classList.add("flagged", "done");
-      replay.hidden = false;
-    }
-
-    function play() {
-      box.classList.remove("flagged", "done");
-      replay.hidden = true;
-      const tmp = document.createElement("div");
-      tmp.innerHTML = finalHTML;
-      const plain = tmp.textContent;
-      let i = 0;
-      ai.textContent = "";
-      const caret = document.createElement("span");
-      caret.className = "caret";
-      const tick = () => {
-        i += 2;
-        ai.textContent = plain.slice(0, i);
-        ai.append(caret);
-        if (i < plain.length) setTimeout(tick, 28);
-        else {
-          ai.innerHTML = finalHTML;
-          setTimeout(() => box.classList.add("flagged"), 450);
-          setTimeout(() => { box.classList.add("done"); replay.hidden = false; }, 1300);
-        }
-      };
-      setTimeout(tick, 500);
-    }
-
-    replay.addEventListener("click", play);
-    if (reduced) showFinal();
-    else {
-      const io = new IntersectionObserver((entries) => {
-        if (entries.some((e) => e.isIntersecting)) { io.disconnect(); play(); }
-      }, { threshold: 0.4 });
-      io.observe(box);
-    }
-
-    document.querySelectorAll("[data-copy]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const text = document.getElementById(btn.dataset.copy).innerText
-          .split("\n").filter((l) => l.startsWith("$ ")).map((l) => l.slice(2)).join("\n");
-        try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; }
-        catch { btn.textContent = "Select and copy"; }
-        setTimeout(() => (btn.textContent = "Copy"), 1800);
-      });
-    });
-  })();
-  </script>
 </body>
 </html>
