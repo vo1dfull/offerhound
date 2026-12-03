@@ -486,12 +486,19 @@ def _parse_education(lines: list[str]) -> list[dict[str, Any]]:
                 "details": [],
             }
             out.append(cur)
-        if _SCHOOL.search(rest) and not cur["school"]:
-            cur["school"] = re.split(r"\s*[|,–—]\s*(?=\D)", rest)[0].strip() if _DEGREE.search(rest) else rest
-        if _DEGREE.search(rest) and not cur["degree"]:
-            cur["degree"] = (
-                rest if not _SCHOOL.search(rest) else rest.replace(cur["school"], "").strip(" ,|–—")
-            )
+        if _SCHOOL.search(rest) and _DEGREE.search(rest):
+            # "BSc Statistics, University of Toronto" or the other way round
+            parts = [x.strip() for x in re.split(r"\s*[|,–—]\s*(?=\D)", rest) if x.strip()]
+            schools = [x for x in parts if _SCHOOL.search(x) and not _DEGREE.search(x)]
+            degrees = [x for x in parts if _DEGREE.search(x) and not _SCHOOL.search(x)]
+            if not cur["school"]:
+                cur["school"] = schools[0] if schools else parts[0]
+            if not cur["degree"]:
+                cur["degree"] = degrees[0] if degrees else rest.replace(cur["school"], "").strip(" ,|–—")
+        elif _SCHOOL.search(rest) and not cur["school"]:
+            cur["school"] = rest
+        elif _DEGREE.search(rest) and not cur["degree"]:
+            cur["degree"] = rest
         if grade and not cur["grade"]:
             cur["grade"] = grade.group(0).strip()
         if start and not cur["start"]:
@@ -525,11 +532,36 @@ def _parse_skills(lines: list[str]) -> dict[str, list[str]]:
     return groups
 
 
+_MD_HEADING = re.compile(r"^[ \t]{0,3}#{1,6}[ \t]+", re.M)
+_MD_STRONG = re.compile(r"(\*\*|__)(.+?)\1")
+_MD_LINK = re.compile(r"\[([^\]\n]+)\]\(([^)\s]+)\)")
+_PLACE = re.compile(r"[A-Za-zÀ-ÿ .'-]+,\s*[A-Za-zÀ-ÿ .'-]+")
+
+
+def _plain(text: str) -> str:
+    """Markdown resumes: drop heading marks and bold, keep link targets for contacts()."""
+    text = _MD_HEADING.sub("", text)
+    text = _MD_STRONG.sub(r"\2", text)
+    return _MD_LINK.sub(
+        lambda m: m.group(1) if m.group(1) == m.group(2) else f"{m.group(1)} {m.group(2)}", text
+    )
+
+
 def heuristic(text: str) -> Imported:
     data = _blank()
     notes: list[str] = []
+    text = _plain(text)
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
     data["basics"].update(contacts(text))
+    # "you@x.com | +1 555 0100 | Toronto, Canada": the place is the part that reads like one
+    for ln in lines[:6]:
+        parts = [x.strip() for x in re.split(r"[|•·]", ln)]
+        if len(parts) < 2:
+            continue
+        place = next((x for x in parts if _PLACE.fullmatch(x) and len(x.split()) <= 5), "")
+        if place:
+            data["basics"]["location"] = place
+            break
 
     # Name: first short, letters-only line near the top.
     for ln in lines[:6]:
@@ -578,6 +610,14 @@ def heuristic(text: str) -> Imported:
     for header, bullets in _parse_entries(sections.get("projects", [])):
         name_line, _, _ = _split_range(header[0] if header else "TODO project")
         name, _, tech = name_line.partition("|")
+        if not tech.strip():
+            # a line of its own under the name: "Python, scikit-learn" or "Tech: React, Node"
+            for extra in header[1:3]:
+                extra = re.sub(r"^(tech(nologies)?|stack|built with|tools)\s*:\s*", "", extra, flags=re.I)
+                parts = [t.strip() for t in re.split(r"[,/]", extra) if t.strip()]
+                if len(parts) >= 2 and all(len(t.split()) <= 3 for t in parts):
+                    tech = extra
+                    break
         data["projects"].append(
             {
                 "name": name.strip(" -–—") or "TODO project",
