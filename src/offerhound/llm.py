@@ -26,7 +26,7 @@ class LLMError(Exception):
 
 # The browser version's "Free shared AI": a relay that holds a Gemini key so visitors
 # don't need one (proxy/ in the repo). The option is hidden while this is empty.
-SHARED_AI_URL = ""
+SHARED_AI_URL = "https://offerhound-ai.offerhound.workers.dev/v1"
 
 
 class LLM:

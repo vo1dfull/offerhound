@@ -33,9 +33,10 @@ def test_only_offered_in_the_browser_once_the_relay_is_up(monkeypatch):
     def offered():
         return [p["key"] for p in server._options()["providers"]]
 
+    monkeypatch.setattr(llm, "SHARED_AI_URL", "")
     assert "shared" not in offered()
     monkeypatch.setattr(http, "IN_BROWSER", True)
-    assert "shared" not in offered()  # no relay deployed yet
+    assert "shared" not in offered()  # no relay deployed
     monkeypatch.setattr(llm, "SHARED_AI_URL", RELAY)
     assert offered()[0] == "shared"
     monkeypatch.setattr(http, "IN_BROWSER", False)

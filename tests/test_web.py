@@ -150,7 +150,7 @@ def test_shared_ai_setting_and_the_resume_stays_in_the_browser(browser, monkeypa
     call, home, _ = browser
     choices = {"roles": ["data"], "level": "entry", "region": "canada", "cities": ["Toronto"]}
     assert call("POST", "/api/setup", {"choices": choices})["status"] == 200
-    assert call("PUT", "/api/settings/ai", {"provider": "shared"})["status"] == 400  # no relay yet
+    assert call("PUT", "/api/settings/ai", {"provider": "shared"})["status"] == 400  # not a browser
 
     monkeypatch.setattr(llm, "SHARED_AI_URL", "https://offerhound-ai.example.workers.dev/v1")
     monkeypatch.setattr(http, "IN_BROWSER", True)
