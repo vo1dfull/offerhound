@@ -22,13 +22,24 @@ local model), same as before.
 ## Deploy
 
 You need a free Cloudflare account and a Gemini API key from
-[Google AI Studio](https://aistudio.google.com/apikey). Then, from this folder:
+[Google AI Studio](https://aistudio.google.com/apikey). Then, from the repo root:
 
 ```sh
 npx wrangler@4 login
-npx wrangler@4 secret put GEMINI_API_KEY   # paste the key at the prompt, not on the command line
-npx wrangler@4 deploy
+npx wrangler@4 deploy --config proxy/wrangler.toml
+npx wrangler@4 secret put GEMINI_API_KEY --config proxy/wrangler.toml   # paste the key at the prompt, not on the command line
 ```
+
+Always pass `--config`. Wrangler looks for a config in every parent folder and
+takes a `wrangler.json` or `wrangler.jsonc` anywhere above this one over the
+`wrangler.toml` here, and running `deploy` in a folder with no config makes one.
+A stray one in your home folder can turn this deploy into an upload of whatever
+folder it points at. `--dry-run` shows what would go up.
+
+The first deploy on an account also registers its workers.dev subdomain (it
+asks for a name; run by a coding agent, it takes the current folder's name).
+The secret can also be added in the dashboard: the Worker's Settings, Variables
+and Secrets, type Secret. Until it's set the relay answers 503.
 
 `deploy` prints the address, something like
 `https://offerhound-ai.<your-subdomain>.workers.dev`. Put that plus `/v1` in
@@ -41,14 +52,14 @@ limits per key; AI Studio shows them for the model you pick. On that tier
 Google may use what's sent to improve its products, which the app tells people
 before they choose this option.
 
-To rotate the key, run `secret put` again with the new one and delete the old
-key in AI Studio.
+To rotate the key, run the same `secret put` again with the new one and delete
+the old key in AI Studio.
 
 ## Run it locally
 
 ```sh
-cp .dev.vars.example .dev.vars
-npx wrangler@4 dev
+cp proxy/.dev.vars.example proxy/.dev.vars
+npx wrangler@4 dev --config proxy/wrangler.toml
 ```
 
 `.dev.vars` is ignored by git. `UPSTREAM` in it points the relay at any

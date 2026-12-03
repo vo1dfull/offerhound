@@ -36,5 +36,7 @@ website/app/
 
 # Shared AI relay (proxy/): local secrets and wrangler state
 proxy/.dev.vars
-proxy/.wrangler/
 proxy/node_modules/
+# wrangler/cf caches (they hold the account name)
+.wrangler/
+.cloudflare/

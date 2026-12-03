@@ -39,6 +39,9 @@ export default {
     if (request.method !== "POST" || url.pathname !== "/v1/chat/completions") {
       return reply(404, "Not here.", cors);
     }
+    if (!env.GEMINI_API_KEY) {
+      return reply(503, "The free shared AI isn't switched on yet. Add your own key in Settings for now.", cors);
+    }
     if (Number(request.headers.get("Content-Length") || 0) > MAX_BODY_BYTES) {
       return reply(413, "That request is too large for the shared AI.", cors);
     }
