@@ -1,6 +1,6 @@
 // Setup, profile and settings screens. Everything here writes the same plain files
 // the terminal version uses (offerhound.toml, profile.toml, .env).
-import { $, api, busy, el, field, fileToBase64, input, lines, put, toast, todoInput, waitTask } from "./lib.js";
+import { $, WEB, api, busy, download, el, erase, field, fileToBase64, input, lines, put, toast, todoInput, waitTask } from "./lib.js";
 
 let optionsCache = null;
 export async function getOptions() {
@@ -71,6 +71,7 @@ function aiForm(opt, ai) {
   const keyLink = el("a", { target: "_blank", rel: "noopener noreferrer" });
   const result = el("div", { class: "ai-result", role: "status" });
   const keyField = field("API key", key);
+  const forget = el("button", { type: "button", class: "linkish", text: "Remove the saved key" });
   const urlField = field("Base URL", baseUrl);
   const modelField = field("Model", model, "The default works. Change it if you prefer another model.");
   let lastProvider = ai.provider;
@@ -83,6 +84,7 @@ function aiForm(opt, ai) {
     urlField.classList.toggle("hidden", provider.value !== "custom");
     keyField.classList.toggle("hidden", off || p.no_key);
     key.placeholder = ai.has_key ? `Saved (${ai.key_hint}). Paste a new key to replace it.` : "Paste your key";
+    forget.classList.toggle("hidden", !ai.has_key);
     keyLink.classList.toggle("hidden", !p.key_url);
     if (p.key_url) { keyLink.href = p.key_url; keyLink.textContent = `Get a ${p.name.split(" (")[0]} key`; }
   };
@@ -106,23 +108,40 @@ function aiForm(opt, ai) {
     put(result, r.ok ? `Working. ${r.model} answered.` : r.error);
     return r.ok;
   };
+  forget.addEventListener("click", () => busy(forget, "Removing...", async () => {
+    try {
+      const res = await api("/api/settings/ai", { method: "PUT", body: { provider: ai.provider, model: ai.model || "", base_url: ai.base_url || "", api_key: "" } });
+      ai = res.ai;
+      sync();
+      put(result);
+      toast("Key removed");
+    } catch (e) { toast(e.message, true); }
+  }));
+  const where = WEB
+    ? "Your key is saved in this browser, for this site, and only sent to the provider you pick. Anyone using this browser profile could find it, so on a shared computer remove it when you're done. A key with a spending limit is a good idea either way."
+    : "Your key is saved in the .env file in your offerhound folder and only sent to the provider you pick.";
   const node = el("div", { class: "form" },
     field("Provider", provider),
-    keyField, el("div", { class: "keylink" }, keyLink),
+    keyField, el("div", { class: "keylink" }, keyLink, forget),
     modelField, urlField,
-    el("p", { class: "fine" }, "Your key is saved in the .env file in your offerhound folder and only sent to the provider you pick."),
+    el("p", { class: "fine", text: where }),
     result);
   return { node, save, test };
 }
 
 // ------------------------------------------------------------------ resume
-function resumeDrop(onDone) {
+// `last` is a result to show from the start: the profile page redraws itself after an upload.
+function resumeDrop(onDone, last) {
   const status = el("div", { class: "drop-status", role: "status" });
+  const show = (r) => put(status, el("b", { text: `Got it: ${r.roles} role${r.roles === 1 ? "" : "s"}, ${r.projects} project${r.projects === 1 ? "" : "s"}, ${r.bullets} bullet points, ${r.skills} skills.` }),
+    r.used_llm ? " Read by AI, and every line checked against your file." : "",
+    (r.notes || []).length ? el("ul", { class: "warn" }, r.notes.map((n) => el("li", { text: n }))) : null);
+  if (last) show(last);
   const file = el("input", { type: "file", accept: ".pdf,.docx,.txt,.md,.json", class: "hidden" });
   const pick = el("button", { type: "button", class: "btn primary", text: "Choose your resume" });
   const zone = el("div", { class: "drop" },
     el("b", { text: "Drop your resume here" }),
-    el("span", { text: "PDF, Word, text or Markdown. It stays on this computer." }),
+    el("span", { text: `PDF, Word, text or Markdown. It stays ${WEB ? "in this browser" : "on this computer"}.` }),
     pick, file, status);
   const upload = async (f) => {
     if (!f) return;
@@ -133,9 +152,7 @@ function resumeDrop(onDone) {
     try {
       const { task } = await api("/api/resume", { method: "POST", body: { name: f.name, data: await fileToBase64(f) } });
       const r = await waitTask(task);
-      put(status, el("b", { text: `Got it: ${r.roles} role${r.roles === 1 ? "" : "s"}, ${r.projects} project${r.projects === 1 ? "" : "s"}, ${r.bullets} bullet points, ${r.skills} skills.` }),
-        r.used_llm ? " Read by AI, and every line checked against your file." : "",
-        (r.notes || []).length ? el("ul", { class: "warn" }, r.notes.map((n) => el("li", { text: n }))) : null);
+      show(r);
       onDone(r);
     } catch (e) {
       put(status, el("span", { class: "bad", text: e.message }));
@@ -224,7 +241,7 @@ function bulletsArea(obj, key, label, ph) {
   return field(label, ta, "One per line.");
 }
 
-export async function renderProfile(root, onSaved) {
+export async function renderProfile(root, onSaved, imported) {
   const { profile: p, todos } = await api("/api/profile");
   const exp = entryList("Experience", p.experience, (e) => el("div", { class: "grid2" },
     field("Job title", bind(e, "title", todoInput(e.title))), field("Company", bind(e, "company", todoInput(e.company))),
@@ -271,7 +288,7 @@ export async function renderProfile(root, onSaved) {
     todos.length ? el("div", { class: "banner" }, el("b", { text: `${todos.length} field(s) still need you.` }), el("p", { text: "They're empty below with an example in grey. Fill in what applies and leave the rest blank." })) : null,
     el("section", { class: "ed-sec" }, el("h3", { text: "Start from your resume" }),
       el("p", { class: "fine", text: "Uploading replaces what's below. The current profile is kept as a backup file." }),
-      resumeDrop(() => renderProfile(root, onSaved))),
+      resumeDrop((r) => renderProfile(root, onSaved, r), imported)),
     el("section", { class: "ed-sec" }, el("h3", { text: "About you" }), basicsBlock(p)),
     exp, prj, edu,
     el("section", { class: "ed-sec" }, el("h3", { text: "Skills" }),
@@ -318,9 +335,54 @@ export async function renderSettings(root, onSaved) {
     el("section", { class: "ed-sec" }, el("h3", { text: "AI" }),
       el("p", { class: "fine", text: "Optional. With AI on, offerhound checks each job's requirements against your profile, rewrites resume lines in the job's words and drafts answers. Everything it writes is fact-checked against your profile." }),
       ai.node, el("div", { class: "d-actions" }, saveAi, testAi)),
-    el("section", { class: "ed-sec" }, el("h3", { text: "Your files" }),
+    WEB ? browserData() : el("section", { class: "ed-sec" }, el("h3", { text: "Your files" }),
       el("p", { class: "fine" }, "Everything lives in ", el("code", { text: s.home }), ". The folder is yours: plain text files plus a small database, nothing uploaded anywhere."),
       el("div", { class: "d-actions" }, quit)));
+}
+
+// A button that asks for a backup zip and puts it back. Returns [button, its hidden file input].
+function restoreButton(cls, label) {
+  const file = el("input", { type: "file", accept: ".zip", class: "hidden" });
+  const btn = el("button", { type: "button", class: cls, text: label });
+  btn.addEventListener("click", () => file.click());
+  file.addEventListener("change", () => {
+    const f = file.files[0];
+    file.value = "";
+    if (!f || !confirm(`Replace what's saved here with ${f.name}?`)) return;
+    busy(btn, "Restoring...", async () => {
+      try {
+        const r = await api("/api/restore", { method: "POST", body: { data: await fileToBase64(f) } });
+        toast(`Restored ${r.files} files`);
+        setTimeout(() => location.reload(), 900);
+      } catch (e) { toast(e.message, true); }
+    });
+  });
+  return [btn, file];
+}
+
+// The browser version keeps everything in this browser's storage, so it needs a way out.
+function browserData() {
+  const save = el("button", { class: "btn", text: "Download a backup" });
+  save.addEventListener("click", () => busy(save, "Packing...", async () => {
+    try {
+      const r = await api("/api/backup");
+      download(r.name, r.data, "application/zip");
+      toast("Backup downloaded. It has everything except your AI key.");
+    } catch (e) { toast(e.message, true); }
+  }));
+  const restore = restoreButton("btn", "Restore a backup");
+  const wipe = el("button", { class: "btn danger", text: "Erase everything" });
+  wipe.addEventListener("click", () => {
+    if (!confirm("Erase your profile, jobs, settings and AI key from this browser? This can't be undone, so download a backup first if you might want them back.")) return;
+    busy(wipe, "Erasing...", async () => {
+      await erase();
+      location.reload();
+    });
+  });
+  return el("section", { class: "ed-sec" }, el("h3", { text: "Your data" }),
+    el("p", { class: "fine", text: "Everything is saved in this browser, for this site only. offerhound has no server: apart from loading Python from a public CDN, the only requests go to job boards and, if you turned it on, your AI provider." }),
+    el("p", { class: "fine", text: "Clearing this site's data in your browser deletes it all, so download a backup now and then. A backup is the same folder the desktop app uses, so it also moves your data to another browser or to the app." }),
+    el("div", { class: "d-actions" }, save, restore, wipe));
 }
 
 // ------------------------------------------------------------------ wizard
@@ -351,6 +413,7 @@ export async function openSetup(root, state, onFinish) {
       }));
       body = [el("h2", { text: "What are you looking for?" }),
         el("p", { class: "lede", text: "This picks the job boards to watch and the rules for what counts as a match. You can change it any time." }),
+        WEB && !state.has_config ? el("p", { class: "fine wiz-restore" }, "Used offerhound before? ", ...restoreButton("linkish", "Restore a backup")) : null,
         hunt.node, nav(next)];
     } else if (step === 1) {
       const ai = aiForm(opt, settings.ai.provider === "none" && !settings.ai.has_key ? { ...settings.ai, provider: "groq", model: opt.providers[0].model } : settings.ai);

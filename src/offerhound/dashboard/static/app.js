@@ -1,7 +1,7 @@
 // offerhound app. Vanilla JS modules, no build step, no third-party code.
 // All job text is untrusted (it comes from the internet), so the DOM is built
 // with textContent only. Never innerHTML with data.
-import { $, $$, ApiError, TOKEN, ago, api, busy, el, heat, put, toast, waitTask, weekOf } from "./lib.js";
+import { $, $$, ApiError, TOKEN, WEB, ago, api, busy, el, fileLink, heat, onTaskLog, put, toast, waitTask, weekOf } from "./lib.js";
 import { openSetup, renderProfile, renderSettings } from "./setup.js";
 
 // pipelineView: "board" shows columns; "detail" shows the two-pane view for one application.
@@ -237,10 +237,7 @@ async function openJob(id, switchTab) {
   } catch (e) { handleError(e); }
 }
 
-function fileLink(jobId, art, label) {
-  if (!art || !art.file) return null;
-  return el("a", { href: `/files/${jobId}/${encodeURIComponent(art.file)}?t=${encodeURIComponent(TOKEN)}`, target: "_blank", rel: "noopener", text: label });
-}
+const fileOf = (jobId, art, label) => (art && art.file ? fileLink(jobId, art.file, label) : null);
 
 function parse(art, fallback) {
   try { return art && art.content ? JSON.parse(art.content) : fallback; } catch { return fallback; }
@@ -331,9 +328,11 @@ function renderDetail({ job: j, events, artifacts, busy: busyNow }) {
     j.filtered_reason ? el("li", { class: "out", text: `Filtered out: ${j.filtered_reason}` }) : null);
 
   const files = el("div", { class: "files" },
-    fileLink(j.id, artifacts.resume_pdf, "Resume (PDF)"),
-    fileLink(j.id, artifacts.resume_html, "Resume (HTML)"),
-    fileLink(j.id, artifacts.cover_letter, "Cover letter"));
+    fileOf(j.id, artifacts.resume_pdf, "Resume (PDF)"),
+    fileOf(j.id, artifacts.resume_html, "Resume (HTML)"),
+    fileOf(j.id, artifacts.cover_letter, "Cover letter"));
+  const noPdf = artifacts.resume_html && !artifacts.resume_pdf
+    ? el("p", { class: "fine", text: "Open the resume and print it (Save as PDF) to get a PDF." }) : null;
   const warnings = [...((artifacts.resume_html || {}).warnings || []), ...((artifacts.cover_letter || {}).warnings || []).map((w) => `Cover letter: ${w}`)];
 
   const descBox = el("div", { class: "desc clamped", text: j.description || "No description." });
@@ -365,7 +364,7 @@ function renderDetail({ job: j, events, artifacts, busy: busyNow }) {
     actions,
     fitPanel(j, artifacts.fit, busyNow),
     (files.children.length || warnings.length) ? el("div", { class: "section" },
-      el("h3", { text: "Your application files" }), files,
+      el("h3", { text: "Your application files" }), files, noPdf,
       warnings.length ? el("ul", { class: "warn" }, warnings.map((w) => el("li", { text: w }))) : null,
       changesPanel(artifacts.resume_html)) : null,
     artifacts.answers ? answersEditor(j.id, artifacts.answers) : null,
@@ -392,8 +391,13 @@ function answersEditor(jobId, art) {
     const ta = el("textarea", { rows: Math.min(6, Math.max(2, Math.ceil((a.answer || "").length / 90))) });
     ta.value = a.answer || "";
     ta.addEventListener("input", () => { a.edited = true; a.answer = ta.value; });
+    const copy = el("button", { class: "linkish", type: "button", text: "Copy" });
+    copy.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(ta.value); copy.textContent = "Copied"; setTimeout(() => { copy.textContent = "Copy"; }, 1500); }
+      catch { toast("Your browser didn't allow copying. Select the text instead.", true); }
+    });
     return el("div", {},
-      el("label", {}, a.label + (a.required ? " *" : ""), el("span", { class: "src", text: a.source ? `from ${a.source}` : "" })),
+      el("label", {}, a.label + (a.required ? " *" : ""), el("span", { class: "src", text: a.source ? `from ${a.source}` : "" }), copy),
       ta,
       (a.warnings || []).length ? el("ul", { class: "warn" }, a.warnings.map((w) => el("li", { text: w }))) : null);
   });
@@ -403,7 +407,7 @@ function answersEditor(jobId, art) {
     el("div", { class: "d-actions" }, el("button", {
       class: "btn", text: "Save answers", onclick: async () => {
         await api(`/api/job/${jobId}/answers`, { method: "PUT", body: { answers } });
-        toast("Answers saved. The pre-fill will use them.");
+        toast((state.summary || {}).can_apply ? "Answers saved. The pre-fill will use them." : "Answers saved");
       },
     })));
 }
@@ -450,12 +454,17 @@ async function runHunt() {
   const dlg = $("#run-dialog");
   btn.disabled = true;
   $("#run-title").textContent = "Running hunt";
-  $("#run-sub").textContent = "Pulling postings from your companies and boards, then scoring them. First runs take a minute or two.";
+  $("#run-sub").textContent = WEB
+    ? "Reading each company's job board, one at a time in this tab, then scoring. The first run takes a few minutes, so keep the tab open."
+    : "Pulling postings from your companies and boards, then scoring them. First runs take a minute or two.";
   $("#run-log").textContent = "";
   dlg.showModal();
+  const streamed = [];
+  const stopLog = onTaskLog((line) => { streamed.push(line); $("#run-log").textContent = streamed.slice(-60).join("\n"); });
   try {
     const { task } = await api("/api/run", { method: "POST", body: {} });
     const rep = await waitTask(task, (log) => { $("#run-log").textContent = log.slice(-60).join("\n"); });
+    stopLog();
     const n = (rep.matched || []).length;
     $("#run-title").textContent = n ? `Hunt finished: ${n} new match${n > 1 ? "es" : ""}` : "Hunt finished";
     $("#run-sub").textContent = `${rep.new} new postings, ${rep.filtered} filtered out, ${rep.scored} scored.`
@@ -466,7 +475,7 @@ async function runHunt() {
   } catch (e) {
     $("#run-title").textContent = "Hunt failed";
     $("#run-sub").textContent = e.message;
-  } finally { btn.disabled = false; }
+  } finally { stopLog(); btn.disabled = false; }
 }
 
 async function refresh(keepSelection) {
@@ -506,7 +515,7 @@ async function boot() {
   await refresh(false);
 }
 
-if (!TOKEN) {
+if (!TOKEN && !WEB) {
   show("view-split");
   put($("#list"), el("div", { class: "empty" },
     el("h3", { text: "Open offerhound from its window" }),

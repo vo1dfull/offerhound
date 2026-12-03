@@ -178,6 +178,7 @@ kbd {
 .qa { display: grid; gap: 14px; }
 .qa label { display: block; font-weight: 600; margin-bottom: 4px; }
 .qa .src { font-weight: 400; color: var(--moss); font-size: 12px; margin-left: 6px; }
+.qa label .linkish { margin-left: 10px; font-size: 12px; }
 .qa textarea, .note textarea, .modal textarea, .modal input {
   width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-s);
   background: var(--paper); resize: vertical;
@@ -267,7 +268,7 @@ dialog p { color: var(--moss); margin: 0 0 14px; }
 }
 .chip:hover { border-color: var(--moss); color: var(--ink); }
 .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); }
-.keylink { margin-top: -10px; font-size: 13px; }
+.keylink { margin-top: -10px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 16px; }
 .ai-result { font-size: 13px; min-height: 1em; }
 .ai-result.ok { color: var(--good); font-weight: 600; }
 .ai-result.bad { color: var(--danger); }
@@ -386,3 +387,18 @@ dialog p { color: var(--moss); margin: 0 0 14px; }
   .icon-btn span { display: none; }
   .card { padding: 22px 18px; }
 }
+
+/* Browser version: the screen shown while Python starts (web/boot.js) */
+.boot { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--paper); transition: opacity .35s; }
+.boot.gone { opacity: 0; pointer-events: none; }
+.boot-card { width: min(380px, 88vw); display: grid; justify-items: center; gap: 10px; text-align: center; }
+.boot-card .mark { width: 70px; height: 46px; color: var(--ink); }
+.boot-card .dot { fill: var(--blaze); }
+.boot-card h1 { margin: 0; font: 700 28px/1 var(--display); font-stretch: 85%; }
+.boot-step { margin: 8px 0 0; font-weight: 600; }
+.boot-bar { position: relative; width: 100%; height: 4px; border-radius: 2px; background: var(--sunk); overflow: hidden; }
+.boot-bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 35%; border-radius: 2px; background: var(--blaze); animation: boot-slide 1.3s ease-in-out infinite; }
+@keyframes boot-slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+@media (prefers-reduced-motion: reduce) { .boot-bar::after { width: 100%; opacity: .5; animation: none; } }
+.boot-err { margin: 4px 0; color: var(--danger); }
+.wiz-restore { margin: -6px 0 18px; }

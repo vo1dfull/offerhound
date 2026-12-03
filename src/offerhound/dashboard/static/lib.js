@@ -8,6 +8,9 @@ if (hash.get("t")) {
   history.replaceState(null, "", location.pathname); // keep the token out of screenshots
 }
 export const TOKEN = sessionStorage.getItem("oh-token") || "";
+// The browser version (website/app) runs the Python in a worker and puts this in place of the server.
+const WORKER = globalThis.ohTransport;
+export const WEB = Boolean(WORKER);
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -38,6 +41,11 @@ export class ApiError extends Error {
 }
 
 export async function api(path, opts = {}) {
+  if (WEB) {
+    const r = await WORKER.request(path, opts);
+    if (r.status >= 400) throw new ApiError(r.data.error || `Request failed (${r.status})`, r.data);
+    return r.data;
+  }
   const res = await fetch(path, {
     method: opts.method || "GET",
     headers: { "X-OH-Token": TOKEN, ...(opts.body ? { "Content-Type": "application/json" } : {}) },
@@ -56,6 +64,50 @@ export function toast(msg, isErr = false) {
   if (t) clearTimeout(t._timer);
   else box.append(t = el("div", { class: "toast" + (isErr ? " err" : ""), text: msg }));
   t._timer = setTimeout(() => t.remove(), isErr ? 9000 : 4500);
+}
+
+// Lines a task logs while it runs. The server version shows them by polling
+// (waitTask); in the browser the task finishes before its id comes back, so
+// they're streamed instead. Returns a function that stops listening.
+export const onTaskLog = (fn) => (WEB ? WORKER.onLog(fn) : () => {});
+
+export const erase = () => WORKER.erase();
+
+const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+
+export function download(name, b64, type = "application/octet-stream") {
+  const url = URL.createObjectURL(new Blob([bytes(b64)], { type }));
+  const a = el("a", { href: url, download: name, class: "hidden" });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+// A link to one of a job's files (resume, cover letter).
+export function fileLink(jobId, file, label) {
+  const path = `/files/${jobId}/${encodeURIComponent(file)}`;
+  if (!WEB) return el("a", { href: `${path}?t=${encodeURIComponent(TOKEN)}`, target: "_blank", rel: "noopener", text: label });
+  return el("a", {
+    href: "#", text: label, onclick: async (e) => {
+      e.preventDefault();
+      const tab = window.open("", "_blank"); // now, while it still counts as a click
+      try {
+        const r = await WORKER.request(path);
+        if (r.status >= 400) throw new Error(r.data.error || "Couldn't open that file");
+        if (!r.file.inline || !tab) {
+          if (tab) tab.close();
+          return download(r.file.name, r.file.data, r.file.type);
+        }
+        const url = URL.createObjectURL(new Blob([bytes(r.file.data)], { type: r.file.type }));
+        tab.location.href = url;
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } catch (err) {
+        if (tab) tab.close();
+        toast(err.message, true);
+      }
+    },
+  });
 }
 
 export async function waitTask(id, onLog) {
