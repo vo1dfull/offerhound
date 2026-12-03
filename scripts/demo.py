@@ -2,7 +2,7 @@
 without your own data in the shot.
 
     python scripts/demo.py               # uses a temp folder
-    python scripts/demo.py D:/oh-demo    # or pick one
+    python scripts/demo.py D:/oh-demo    # or pick an empty folder
     offerhound --home <folder> dashboard
 
 Every company here is made up. Jobs go through the real filters and scoring,
@@ -146,6 +146,21 @@ FILL_IN = {
 
 def main(argv: list[str]) -> int:
     home = Path(argv[0]) if argv else Path(tempfile.mkdtemp(prefix="offerhound-demo-"))
+    marker = home / ".offerhound-demo"
+    # init --force below overwrites the profile and config, so never run on a real hunt
+    if home.is_dir() and any(home.iterdir()) and not marker.exists():
+        print(f"{home} has files in it that this script didn't make. Use an empty folder.", file=sys.stderr)
+        return 2
+    home.mkdir(parents=True, exist_ok=True)
+    marker.write_text("made by scripts/demo.py, safe to delete\n", encoding="utf-8")
+    db_file = resolve_home(str(home)).db
+    try:
+        for leftover in (db_file, Path(f"{db_file}-wal"), Path(f"{db_file}-shm")):
+            leftover.unlink(missing_ok=True)  # start over on a rerun
+    except PermissionError:
+        print("The demo database is in use. Stop the dashboard first, then rerun.", file=sys.stderr)
+        return 2
+
     rc = cli.main(
         [
             "--home", str(home), "init", "--yes", "--force",
@@ -202,6 +217,7 @@ def main(argv: list[str]) -> int:
             )
     db.auto_ghost(cfg.apply.ghost_after_days)
     db.set_meta("last_run", (now - timedelta(hours=2)).replace(microsecond=0).isoformat())
+    db.close()
 
     print(f"\n{len(rep.matched)} matches, {rep.filtered} filtered out, all from made-up companies.")
     print(f'Open it with:\n  offerhound --home "{home}" dashboard')
