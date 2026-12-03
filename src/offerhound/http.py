@@ -5,6 +5,7 @@
 * per-host minimum interval so we never hammer anyone
 * 404 is raised immediately as NotFound (used by ATS discovery)
 * respects HTTPS_PROXY / system proxies like the rest of urllib
+* in the browser version (Pyodide) requests go through the browser instead
 """
 
 from __future__ import annotations
@@ -12,18 +13,28 @@ from __future__ import annotations
 import gzip
 import json
 import random
+import sys
 import threading
 import time
 import urllib.error
 import urllib.request
 import zlib
-from typing import Any
+from collections.abc import Callable, Iterable, Iterator
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any, TypeVar
 from urllib.parse import urlparse
 
 from offerhound import __version__
 
 USER_AGENT = f"offerhound/{__version__} (open-source personal job search tool)"
 MAX_BODY_BYTES = 25 * 1024 * 1024  # never read unbounded responses
+# Python compiled to WebAssembly has no sockets and no threads.
+IN_BROWSER = sys.platform == "emscripten"
+# The browser sets these itself and refuses them from a page.
+_BROWSER_OWNED = {"user-agent", "accept-encoding", "content-length", "host", "connection"}
+
+T = TypeVar("T")
+R = TypeVar("R")
 
 
 class HttpError(Exception):
@@ -53,12 +64,74 @@ def _wait_for_host(url: str) -> None:
         time.sleep(delay)
 
 
+def each(fn: Callable[[T], R], items: Iterable[T], workers: int = 6) -> Iterator[R]:
+    """``fn`` over ``items``, a few at a time. One by one in the browser."""
+    if IN_BROWSER:
+        for item in items:
+            yield fn(item)
+        return
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        yield from pool.map(fn, items)
+
+
 def _decode(body: bytes, encoding: str | None) -> bytes:
     if encoding == "gzip":
         return gzip.decompress(body)
     if encoding == "deflate":
         return zlib.decompress(body)
     return body
+
+
+Reply = tuple[int, bytes, Callable[[str], Any]]  # status, body, header lookup
+
+
+def _send(url: str, method: str, data: bytes | None, headers: dict[str, str], timeout: float) -> Reply:
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            body = resp.read(MAX_BODY_BYTES + 1)
+            if len(body) > MAX_BODY_BYTES:
+                raise HttpError(url, resp.status, "response too large")
+            return resp.status, _decode(body, resp.headers.get("Content-Encoding")), resp.headers.get
+    except urllib.error.HTTPError as e:
+        try:
+            detail = e.read(500)
+        except Exception:
+            detail = b""
+        return e.code, detail or str(e.reason).encode(), e.headers.get
+
+
+def _browser_send(
+    url: str, method: str, data: bytes | None, headers: dict[str, str], timeout: float
+) -> Reply:
+    # A synchronous XMLHttpRequest: allowed in a Web Worker, which is where the browser version runs.
+    from js import XMLHttpRequest  # type: ignore[import-not-found]
+    from pyodide.ffi import to_js  # type: ignore[import-not-found]
+
+    xhr = XMLHttpRequest.new()
+    xhr.open(method, url, False)
+    xhr.responseType = "arraybuffer"
+    xhr.timeout = int(timeout * 1000)
+    for k, v in headers.items():
+        if k.lower() not in _BROWSER_OWNED:
+            xhr.setRequestHeader(k, v)
+    try:
+        xhr.send(to_js(data) if data is not None else None)
+        status = xhr.status
+    except Exception:
+        status = 0
+    if not status:
+        # CORS refusals, timeouts and being offline all look the same from inside a page
+        raise HttpError(
+            url,
+            None,
+            "the browser couldn't read it. Either you're offline or the site doesn't let other "
+            "web pages read it (for a job page: paste the description instead)",
+        )
+    body = xhr.response.to_bytes() if xhr.response else b""
+    if len(body) > MAX_BODY_BYTES:
+        raise HttpError(url, status, "response too large")
+    return status, body, xhr.getResponseHeader
 
 
 def request(
@@ -79,34 +152,27 @@ def request(
     }
     if headers:
         hdrs.update(headers)
+    send = _browser_send if IN_BROWSER else _send
 
     attempt = 0
     while True:
         attempt += 1
         _wait_for_host(url)
-        req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                body = resp.read(MAX_BODY_BYTES + 1)
-                if len(body) > MAX_BODY_BYTES:
-                    raise HttpError(url, resp.status, "response too large")
-                return _decode(body, resp.headers.get("Content-Encoding"))
-        except urllib.error.HTTPError as e:
-            if e.code == 404:
-                raise NotFound(url, 404, "not found") from None
-            retryable = e.code == 429 or 500 <= e.code < 600
-            if not retryable or attempt > retries:
-                detail = ""
-                try:
-                    detail = e.read(500).decode("utf-8", "replace")
-                except Exception:  # noqa: S110
-                    pass
-                raise HttpError(url, e.code, detail or e.reason) from None
-            wait = _retry_after(e.headers.get("Retry-After")) or _backoff(attempt)
+            status, body, header = send(url, method, data, hdrs, timeout)
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
             if attempt > retries:
                 raise HttpError(url, None, str(getattr(e, "reason", e))) from None
             wait = _backoff(attempt)
+        else:
+            if status < 400:
+                return body
+            if status == 404:
+                raise NotFound(url, 404, "not found")
+            retryable = status == 429 or 500 <= status < 600
+            if not retryable or attempt > retries:
+                raise HttpError(url, status, body[:500].decode("utf-8", "replace"))
+            wait = _retry_after(header("Retry-After")) or _backoff(attempt)
         time.sleep(min(wait, 60))
 
 

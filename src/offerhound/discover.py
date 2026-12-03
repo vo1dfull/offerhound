@@ -9,9 +9,9 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
+from offerhound import http
 from offerhound.sources import ATS
 from offerhound.text import fold
 
@@ -82,8 +82,7 @@ def discover(
             return None
         return Hit(ats, slug, n) if n is not None else None
 
-    with ThreadPoolExecutor(max_workers=6) as pool:
-        hits = [h for h in pool.map(run, combos) if h]
+    hits = [h for h in http.each(run, combos) if h]
     # Prefer boards with jobs, then the order slugs were generated (most literal first).
     order = {s: i for i, s in enumerate(slugs)}
     hits.sort(key=lambda h: (h.jobs == 0, order.get(h.slug, 99), PROBE_ORDER.index(h.ats)))

@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import threading
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
@@ -100,26 +99,28 @@ class Hunter:
             except http.HttpError as e:
                 return c.name, None, f"{c.name} ({ats}): {e}", key
 
-        with ThreadPoolExecutor(max_workers=6) as pool:
-            futures = [pool.submit(fetch_company, c) for c in companies]
-            for fut in as_completed(futures):
-                name, jobs, err, key = fut.result()
-                if err:
-                    rep.errors.append(err)
-                elif jobs is None:
-                    if key:
-                        rep.skipped_sources.append(name)
-                else:
-                    ats, slug = key.split(":", 1)
-                    st = self.db.upsert_jobs(jobs, board_key=slug)
-                    self.db.mark_fetched(key)
-                    rep.fetched[name] = len(jobs)
-                    rep.new += st["new"]
-                    rep.closed += st["closed"]
+        for done, (name, jobs, err, key) in enumerate(http.each(fetch_company, companies), 1):
+            if err:
+                rep.errors.append(err)
+            elif jobs is None:
+                if key:
+                    rep.skipped_sources.append(name)
+            else:
+                ats, slug = key.split(":", 1)
+                st = self.db.upsert_jobs(jobs, board_key=slug)
+                self.db.mark_fetched(key)
+                rep.fetched[name] = len(jobs)
+                rep.new += st["new"]
+                rep.closed += st["closed"]
+            if http.IN_BROWSER and (done % 10 == 0 or done == len(companies)):
+                # one board at a time in the browser, so say how far along it is
+                self.log(f"  {done} of {len(companies)} company boards read")
 
         b = self.cfg.boards
         board_jobs: list[tuple[str, Callable[[], list[Job]]]] = []
-        if b.himalayas.enabled:
+        if b.himalayas.enabled and http.IN_BROWSER:
+            self.log("  skipped Himalayas: it doesn't let web pages read its API (the installed app can)")
+        elif b.himalayas.enabled:
             board_jobs.append(
                 (
                     "himalayas",

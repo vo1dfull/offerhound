@@ -101,6 +101,9 @@ class LLM:
             "temperature": self.cfg.temperature,
         }
         headers = {"x-api-key": key, "anthropic-version": "2023-06-01"}
+        if http.IN_BROWSER:
+            # Anthropic refuses calls from a web page unless the page says it means it
+            headers["anthropic-dangerous-direct-browser-access"] = "true"
         data = http.post_json(
             f"{base}/v1/messages", payload, headers=headers, timeout=self.cfg.timeout_seconds, retries=2
         )

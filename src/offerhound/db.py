@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import sys
 import threading
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
@@ -104,7 +105,8 @@ class DB:
         self.conn = sqlite3.connect(self.path, check_same_thread=False, timeout=30)
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA foreign_keys = ON")
-        if self.path != ":memory:":
+        # WAL needs shared memory, which the browser version's file system doesn't have
+        if self.path != ":memory:" and sys.platform != "emscripten":
             self.conn.execute("PRAGMA journal_mode = WAL")
         self._migrate()
 
