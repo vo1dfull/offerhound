@@ -162,7 +162,8 @@ def test_resume_upload_checks_the_file(fresh):
 def test_hand_edited_file_that_breaks_is_reported(fresh):
     paths, a, call = fresh
     call("POST", "/api/setup", {"choices": {"roles": ["software"]}})
-    call("POST", "/api/resume", {"name": "r.md", "data": base64.b64encode(RESUME).decode()})
+    _, r = call("POST", "/api/resume", {"name": "r.md", "data": base64.b64encode(RESUME).decode()})
+    assert call.wait(r["task"])["status"] == "done"  # or it rewrites the file under us
     paths.profile.write_text("[basics\n", encoding="utf-8")
     a.reload()
     _, st = call("GET", "/api/state")
