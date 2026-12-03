@@ -319,7 +319,13 @@ class Hunter:
         html_path.write_text(
             resume_html(self.profile, t, f"{b.full_name} - {job['title']}"), encoding="utf-8"
         )
-        self.db.save_artifact(job_id, "resume_html", path=str(html_path), warnings=t.warnings)
+        self.db.save_artifact(
+            job_id,
+            "resume_html",
+            path=str(html_path),
+            content=json.dumps({"changes": t.changes, "used_llm": t.used_llm}),
+            warnings=t.warnings,
+        )
         result: dict[str, Any] = {
             "resume_html": str(html_path),
             "warnings": list(t.warnings),

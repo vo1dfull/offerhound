@@ -42,6 +42,8 @@ class Tailored:
     skills: list[str]
     warnings: list[str] = field(default_factory=list)
     used_llm: bool = False
+    # what the AI changed, for the before/after view: {"where", "before", "after", "kept"}
+    changes: list[dict[str, str]] = field(default_factory=list)
 
 
 def _words(text: str) -> set[str]:
@@ -164,7 +166,9 @@ def tailor(profile: Profile, job: dict[str, Any], llm: LLM | None) -> Tailored:
 
     corpus = profile.corpus()
     source = {bid: text for bid, text, _ in bullets}
+    where = {bid: w for bid, _, w in bullets}
     warnings: list[str] = []
+    changes: list[dict[str, str]] = []
     chosen: dict[str, str] = {}
     raw_bullets = data.get("bullets") if isinstance(data.get("bullets"), dict) else {}
     for bid, text in raw_bullets.items():
@@ -175,8 +179,11 @@ def tailor(profile: Profile, job: dict[str, Any], llm: LLM | None) -> Tailored:
         if problems:
             warnings.append(f"Kept your original wording for one bullet ({problems[0]})")
             chosen[bid] = source[bid]
+            changes.append({"where": where[bid], "before": source[bid], "after": text, "kept": problems[0]})
         else:
             chosen[bid] = truncate(text, 260)
+            if chosen[bid] != source[bid]:
+                changes.append({"where": where[bid], "before": source[bid], "after": chosen[bid], "kept": ""})
     if not chosen:
         base.warnings.append("AI returned no usable bullets, used your original bullets instead")
         return base
@@ -189,7 +196,15 @@ def tailor(profile: Profile, job: dict[str, Any], llm: LLM | None) -> Tailored:
         problems = guard.check(summary, corpus, corpus)
         if problems:
             warnings.append(f"Used your own summary because the AI one failed the fact check ({problems[0]})")
+            changes.insert(
+                0,
+                {"where": "summary", "before": profile.basics.summary, "after": summary, "kept": problems[0]},
+            )
             summary = profile.basics.summary
+        elif summary != profile.basics.summary:
+            changes.insert(
+                0, {"where": "summary", "before": profile.basics.summary, "after": summary, "kept": ""}
+            )
     else:
         summary = profile.basics.summary
 
@@ -197,7 +212,7 @@ def tailor(profile: Profile, job: dict[str, Any], llm: LLM | None) -> Tailored:
     dropped = [s for s in preferred if s.lower() not in {x.lower() for x in profile.all_skills()}]
     if dropped:
         warnings.append(f"Removed skills you don't list in your profile: {', '.join(dropped[:5])}")
-    return Tailored(summary, exp, prj, _order_skills(profile, job, preferred), warnings, True)
+    return Tailored(summary, exp, prj, _order_skills(profile, job, preferred), warnings, True, changes)
 
 
 # --------------------------------------------------------------------------- #
