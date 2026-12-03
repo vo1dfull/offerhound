@@ -52,6 +52,11 @@
       <h3>pipx (recommended)</h3>
 <pre><code>pipx install git+https://github.com/vo1dfull/offerhound
 pipx inject offerhound playwright pypdf</code></pre>
+      <p>No pipx yet? This gets it and installs offerhound in one go. On Windows, write <code>py</code> instead of <code>python3</code>:</p>
+<pre><code>python3 -m pip install --user pipx
+python3 -m pipx ensurepath
+python3 -m pipx install git+https://github.com/vo1dfull/offerhound</code></pre>
+      <p><code>ensurepath</code> only reaches terminals you open after running it, so in the same window plain <code>pipx</code> says it isn't recognized. Putting <code>python3 -m</code> in front works anywhere. If <code>offerhound</code> isn't recognized either once it's installed, open a new terminal.</p>
       <h3>uv</h3>
 <pre><code>uv tool install "offerhound[all] @ git+https://github.com/vo1dfull/offerhound"</code></pre>
       <h3>pip</h3>

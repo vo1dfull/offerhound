@@ -42,6 +42,18 @@ pipx inject offerhound playwright pypdf     # optional: PDF resumes, form fillin
 ```
 
 <details>
+<summary>No pipx yet?</summary>
+
+```bash
+python3 -m pip install --user pipx       # on Windows: py -m pip install --user pipx
+python3 -m pipx ensurepath
+python3 -m pipx install git+https://github.com/vo1dfull/offerhound
+```
+
+`ensurepath` only reaches terminals you open after running it, so in the same window `pipx` on its own gives "not recognized". `python3 -m pipx` (or `py -m pipx` on Windows) works anywhere. If `offerhound` isn't recognized either once it's installed, open a new terminal.
+</details>
+
+<details>
 <summary>uv or pip instead</summary>
 
 ```bash
