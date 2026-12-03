@@ -30,3 +30,6 @@ offerhound-export.csv
 Thumbs.db
 .vscode/
 .idea/
+
+# Browser version, built by scripts/build_web.py
+website/app/
