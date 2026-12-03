@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+The "no terminal" release.
+
+- `offerhound app` opens offerhound in its own window (Edge or Chrome in app mode, with a separate profile in your offerhound folder). First run is a setup screen: what you want, AI, your resume, a check of the details. Closing the window stops it. `offerhound-app` does the same without a console window.
+- Profile and Settings screens. You can edit experience, projects, education, skills and form answers, re-import a resume, change your search and switch AI providers without opening a file. Saving reads the file back before keeping it; if it doesn't load, the previous one stays.
+- The AI key can be set from Settings. It goes to `.env`, and the app only shows its last four characters.
+- Fit check (needs AI): the posting's requirements, each marked met, partial or missing with the line from your profile that proves it. Claims the profile can't back count as missing, requirements that aren't in the posting are dropped, and the verdict comes from counting must-haves.
+- "What the AI changed": every rewritten bullet and the summary next to your original, including rewrites the fact-check rejected and the reason.
+- Progress tab: which skills your matches keep asking for, split into missing, listed but never shown in a bullet, and shown. Counting only, no AI.
+- Resume import without AI understands Markdown resumes (headings, bold, links), finds the location on the contact line, picks up a project's tech line and handles "degree, school" in either order.
+- `offerhound dashboard` works before setup and shows the setup screen.
+- Fixed: `certifications` and `achievements` were written after `[skills]` in `profile.toml` (by the resume importer and in the example), which TOML reads as two skill groups. New files put them at the top, and older files are read correctly.
+
 ## 0.2.0
 
 The "anyone can use it" release. 0.1 was tuned for one person's search; this one sets itself up for yours.

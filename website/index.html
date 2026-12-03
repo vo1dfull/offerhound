@@ -222,9 +222,9 @@
           <h2 id="start-h">Set up in about five minutes</h2>
           <ol class="steps">
             <li>Install it with whichever tool you already use.</li>
-            <li><code>offerhound init</code> asks what roles you want, what level, where, and where your resume is.</li>
-            <li>It builds your profile from the resume. Give it a quick read with <code>offerhound edit profile</code>. That file is the only thing the AI is allowed to use.</li>
-            <li>Hunt, then open the dashboard.</li>
+            <li><code>offerhound app</code> opens a window that asks what roles you want, what level, where, and for your resume.</li>
+            <li>It builds your profile from the resume. Give it a quick read under Profile. That's the only thing the AI is allowed to use.</li>
+            <li>Run a hunt and go through your matches.</li>
           </ol>
           <p class="fine">PDF resumes and the form filler use Chrome or Edge if you have either. If not, run <code>playwright install chromium</code> once. <a href="docs.html">The full guide</a> covers the rest.</p>
         </div>
@@ -240,24 +240,27 @@
 <span class="p">$ </span>pipx install git+https://github.com/vo1dfull/offerhound
 <span class="p">$ </span>pipx inject offerhound playwright pypdf
 
-<span class="c"># set up and hunt</span>
-<span class="p">$ </span>offerhound init
-<span class="p">$ </span>offerhound run
-<span class="p">$ </span>offerhound dashboard</pre>
+<span class="c"># open the app; setup happens in its window</span>
+<span class="p">$ </span>offerhound app
+
+<span class="c"># or stay in the terminal</span>
+<span class="p">$ </span>offerhound init &amp;&amp; offerhound run</pre>
 <pre role="tabpanel" id="t-uv" aria-labelledby="tab-uv" hidden><span class="c"># install with everything</span>
 <span class="p">$ </span>uv tool install "offerhound[all] @ git+https://github.com/vo1dfull/offerhound"
 
-<span class="c"># set up and hunt</span>
-<span class="p">$ </span>offerhound init
-<span class="p">$ </span>offerhound run
-<span class="p">$ </span>offerhound dashboard</pre>
+<span class="c"># open the app; setup happens in its window</span>
+<span class="p">$ </span>offerhound app
+
+<span class="c"># or stay in the terminal</span>
+<span class="p">$ </span>offerhound init &amp;&amp; offerhound run</pre>
 <pre role="tabpanel" id="t-pip" aria-labelledby="tab-pip" hidden><span class="c"># inside a virtual environment, ideally</span>
 <span class="p">$ </span>pip install "offerhound[all] @ git+https://github.com/vo1dfull/offerhound"
 
-<span class="c"># set up and hunt</span>
-<span class="p">$ </span>offerhound init
-<span class="p">$ </span>offerhound run
-<span class="p">$ </span>offerhound dashboard</pre>
+<span class="c"># open the app; setup happens in its window</span>
+<span class="p">$ </span>offerhound app
+
+<span class="c"># or stay in the terminal</span>
+<span class="p">$ </span>offerhound init &amp;&amp; offerhound run</pre>
         </div>
       </div>
     </section>

@@ -67,6 +67,10 @@ python3 -m pipx install git+https://github.com/vo1dfull/offerhound</code></pre>
       <p>Want to hack on it instead? Clone the repo and run <code>pip install -e ".[dev]"</code>.</p>
 
       <h2 id="first-run">First run</h2>
+<pre><code>offerhound app</code></pre>
+      <p>That opens offerhound in its own window and walks you through setup: what you're looking for, an AI key if you want one, your resume, and a check of the details. Hunts, matches, your profile and settings are all in the window after that. Closing it stops offerhound.</p>
+      <p>The install also adds <code>offerhound-app</code>, which starts the same thing without a terminal (on Windows, type it into Win+R). The window is Edge or Chrome in app mode with its own profile inside your offerhound folder. Without either browser it opens in your default one.</p>
+      <h3>In the terminal</h3>
 <pre><code>offerhound init        # a few questions, then it builds your files
 offerhound doctor      # checks everything, tells you what's missing
 offerhound run         # first hunt
@@ -121,7 +125,9 @@ industry = true           # counts toward the industry bonus</code></pre>
 
       <h2 id="ai">Adding AI (optional)</h2>
       <p>Without AI, offerhound still works: keyword scoring with reasons, and resumes built by reordering your real bullets. With AI it also reads each job like a recruiter would ("this says fluent Japanese required") and rephrases bullets to match the job's language, fact-checked.</p>
-      <p>Put your key in <code>.env</code> as <code>OFFERHOUND_API_KEY=...</code> and AI turns on automatically. Pick a provider in <code>offerhound.toml</code>:</p>
+      <p>In the app, open Settings, pick a provider under AI, paste your key and press Test. The key is saved to <code>.env</code> in your offerhound folder and the app only ever shows its last four characters.</p>
+      <p>With AI on, each job gets a <b>fit check</b>: the posting's real requirements, each marked met, partial or missing with the line from your profile that proves it. Anything the AI says you have but can't back with a line from your profile counts as missing, and requirements it made up are dropped. Tailored resumes come with a before/after list of every line the AI changed.</p>
+      <p>From the terminal, put your key in <code>.env</code> as <code>OFFERHOUND_API_KEY=...</code> and AI turns on automatically. Pick a provider in <code>offerhound.toml</code>:</p>
       <table>
         <tr><th>Provider</th><th>Settings</th><th>Cost</th></tr>
         <tr><td>Groq (default)</td><td><code>base_url = "https://api.groq.com/openai/v1"</code></td><td>Free tier, no card</td></tr>

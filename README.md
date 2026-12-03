@@ -68,6 +68,16 @@ PDF resumes and the form filler need a browser. offerhound uses Chrome or Edge i
 ## First run
 
 ```bash
+offerhound app
+```
+
+That opens offerhound in its own window and walks you through setup: what you're looking for, an AI key if you want one, your resume, a quick check of the details. After that everything happens in the window: hunts, matches, your profile, settings. Closing the window stops it.
+
+The install also adds `offerhound-app`, which does the same without leaving a terminal open. On Windows you can start it from the Start menu's Run box (Win+R). The window is Edge or Chrome in app mode with its own profile inside your offerhound folder, so it doesn't touch your normal browsing. No Chromium browser? Then it opens in your default browser instead.
+
+### In the terminal
+
+```bash
 offerhound init          # a few questions, then it builds everything from your resume
 offerhound doctor        # checks your setup and says what's missing
 offerhound run           # first hunt, takes a minute or two
@@ -110,6 +120,7 @@ offerhound will never:
 
 | Command | What it does |
 |---|---|
+| `offerhound app` | The whole thing in a window. `--browser` opens it in your normal browser instead. |
 | `offerhound run` | Fetch, filter, score, notify. Run it daily (`offerhound schedule` sets that up). |
 | `offerhound dashboard` | The local web UI. Keyboard: `J`/`K` move, `S` shortlist, `X` skip, `/` search. |
 | `offerhound list` / `show <id>` | Matches in the terminal. Ids can be shortened. |
@@ -125,7 +136,15 @@ offerhound will never:
 
 ## AI is optional
 
-Without AI you still get explained keyword scoring and resumes built by reordering your real bullets. With AI, offerhound also reads each job like a recruiter and rephrases bullets to match the job's wording.
+Without AI you still get explained keyword scoring and resumes built by reordering your real bullets. With AI, offerhound also:
+
+- **checks your fit** for a job. It pulls the posting's actual requirements and marks each one met, partial or missing, quoting the line from your profile that proves it. A requirement it can't find in the posting is dropped, and a "you have this" it can't back with a line from your profile counts as missing. The verdict (good fit, stretch, long shot) comes from counting must-haves, not from the model's opinion.
+- **rephrases bullets** to match the job's wording, and shows you every change next to your original, including the ones the fact-check threw out and why.
+- **reads each job like a recruiter** during a hunt and adds that to the score.
+
+The easiest way to turn it on is Settings → AI in the app: pick a provider, paste a key, press Test. Groq and Gemini have free tiers.
+
+Separately, and without any AI, the Progress tab counts which skills your matches keep asking for and sorts them into: not in your profile at all, listed as a skill but never shown in a bullet, and shown. The middle group is usually the quickest fix.
 
 Two wire formats cover almost every provider, so there are no SDKs to install:
 
@@ -137,7 +156,7 @@ Two wire formats cover almost every provider, so there are no SDKs to install:
 | OpenAI, OpenRouter, DeepSeek, Mistral... | their OpenAI-compatible `/v1` URL |
 | Claude | `provider = "anthropic"` |
 
-Put the key in `.env` as `OFFERHOUND_API_KEY=...` (or paste it when `init` asks) and AI turns on by itself. Only jobs that already look relevant get reviewed, it's capped per run, and results are cached until your profile changes.
+From the terminal, put the key in `.env` as `OFFERHOUND_API_KEY=...` (or paste it when `init` asks) and AI turns on by itself. Only jobs that already look relevant get reviewed, it's capped per run, and results are cached until your profile changes.
 
 ## The fact-check
 
@@ -153,7 +172,7 @@ A bullet that fails goes back to your original wording. Cover letters and answer
 - All data lives in one folder (`~/offerhound` by default) with its own `.gitignore`, so it can't be committed by accident. `doctor` warns if it sits inside a git repo.
 - The dashboard binds to `127.0.0.1` only, needs a per-session token, checks the `Host` header (DNS rebinding), only accepts JSON bodies (CSRF), and only serves files from each job's own output folder.
 - Job text is treated as untrusted: the UI builds the page with `textContent` only, and the CSP blocks inline scripts.
-- Secrets stay in `.env`, never in config, never in logs.
+- Secrets stay in `.env`, never in config, never in logs. The app shows a saved key as its last four characters and never sends it back to the page.
 - No third-party runtime dependencies in the core. Playwright and pypdf are optional extras.
 - CI actions are pinned to commit hashes, and releases publish to PyPI through trusted publishing, so there's no long-lived token to leak.
 
