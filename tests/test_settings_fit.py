@@ -1,0 +1,261 @@
+import os
+import tomllib
+from dataclasses import replace
+
+import pytest
+
+from offerhound import fit, insights, presets, settings
+from offerhound.config import ConfigError, Paths, load_config, load_profile
+from offerhound.resume_import import heuristic
+
+# ---------------------------------------------------------------- .env / AI
+
+
+def test_write_key_replaces_and_removes(tmp_path, monkeypatch):
+    monkeypatch.delenv("OH_TEST_KEY", raising=False)
+    env = tmp_path / ".env"
+    env.write_text("# my notes\nOTHER=1\nOH_TEST_KEY=old\n", encoding="utf-8")
+    settings.write_key(env, "new-value", name="OH_TEST_KEY")
+    text = env.read_text(encoding="utf-8")
+    assert "OH_TEST_KEY=new-value" in text and "old" not in text
+    assert "# my notes" in text and "OTHER=1" in text
+    assert os.environ["OH_TEST_KEY"] == "new-value"
+
+    settings.write_key(env, "", name="OH_TEST_KEY")
+    assert "OH_TEST_KEY" not in os.environ
+
+    with pytest.raises(ValueError):
+        settings.write_key(env, "abc\nEVIL=1", name="OH_TEST_KEY")
+
+
+def test_save_ai_never_echoes_the_key(home, monkeypatch):
+    monkeypatch.setenv(settings.KEY_ENV, "")  # so the key written below is removed afterwards
+    settings.save_ai(home, "groq", api_key="test-key-abcdefghijklmnop1234")
+    llm = load_config(home.config).llm
+    view = settings.ai_view(llm)
+    assert view["provider"] == "groq" and view["has_key"]
+    assert view["key_hint"] == "...1234"
+    assert "abcdefgh" not in str(view)
+    # the key lives in .env, not in the config file
+    assert "test-key-" not in home.config.read_text(encoding="utf-8")
+    assert "test-key-abcdefghijklmnop1234" in home.env.read_text(encoding="utf-8")
+
+
+def test_save_ai_rejects_bad_input(home):
+    with pytest.raises(ValueError):
+        settings.save_ai(home, "made-up-provider")
+    with pytest.raises(ValueError):
+        settings.save_ai(home, "custom", model="m", base_url="ftp://nope")
+
+
+def test_save_choices_keeps_ai_settings(tmp_path):
+    paths = Paths(tmp_path)
+    c = presets.Choices(roles=["data"], level="entry", region="canada", cities=["Toronto"])
+    settings.save_choices(paths, c)
+    settings.save_ai(paths, "gemini")
+    settings.save_choices(paths, replace(c, roles=["data", "software"]))
+    cfg = load_config(paths.config)
+    assert "generativelanguage" in cfg.llm.base_url
+    assert settings.load_choices(paths).roles == ["data", "software"]
+    assert (tmp_path / "offerhound.prev.toml").exists()
+
+
+# ------------------------------------------------------------------ profile
+
+
+def test_render_profile_round_trips(profile):
+    p = replace(profile, certifications=["AWS Cloud Practitioner"], achievements=["Won a CTF"])
+    text = settings.render_profile(p)
+    data = tomllib.loads(text)
+    assert data["certifications"] == ["AWS Cloud Practitioner"]
+    assert "certifications" not in data["skills"]
+    assert settings.render_profile(settings.profile_from(data)) == text
+
+
+def test_save_profile_restores_old_file_if_new_one_breaks(home, profile, monkeypatch):
+    before = home.profile.read_text(encoding="utf-8")
+    monkeypatch.setattr(settings, "render_profile", lambda p: "[basics\nbroken")
+    with pytest.raises(ValueError):
+        settings.save_profile(home, profile)
+    assert home.profile.read_text(encoding="utf-8") == before
+
+
+def test_profile_needs_a_first_name(profile):
+    from dataclasses import asdict
+
+    data = asdict(profile)
+    data["basics"]["first_name"] = " "
+    with pytest.raises(ValueError):
+        settings.profile_from(data)
+    data["basics"]["first_name"] = "Sam"
+    data["basics"]["shoe_size"] = "9"
+    with pytest.raises(ConfigError):
+        settings.profile_from(data)
+
+
+def test_old_profiles_with_certs_under_skills_still_load(tmp_path):
+    f = tmp_path / "profile.toml"
+    f.write_text(
+        '[basics]\nfirst_name = "Sam"\nlast_name = "Rivera"\n\n[skills]\ncore = ["SQL"]\n\n'
+        'certifications = ["Google Data Analytics"]\nachievements = []\n',
+        encoding="utf-8",
+    )
+    p = load_profile(f)
+    assert p.certifications == ["Google Data Analytics"]
+    assert list(p.skills) == ["core"]
+
+
+def test_example_profile_keeps_lists_at_top_level():
+    from importlib import resources
+
+    text = (resources.files("offerhound") / "examples" / "profile.example.toml").read_text(encoding="utf-8")
+    data = tomllib.loads(text)
+    assert "certifications" in data and "certifications" not in data["skills"]
+
+
+# ------------------------------------------------------------ resume import
+
+MD_RESUME = """# Sam Rivera
+
+sam@example.com | Toronto, Canada
+
+## Experience
+
+### Data Analyst, Northwind Logistics
+Jun 2023 - Present
+
+- Built a **Power BI** dashboard used by 40 dispatchers
+
+## Projects
+
+### Bike share forecast
+Python, scikit-learn
+
+- Predicted daily rentals from weather data
+
+## Education
+
+BSc Statistics, University of Toronto
+2019 - 2023
+"""
+
+
+def test_markdown_resume_without_ai():
+    d = heuristic(MD_RESUME).data
+    b = d["basics"]
+    assert (b["first_name"], b["last_name"], b["location"]) == ("Sam", "Rivera", "Toronto, Canada")
+    assert d["experience"][0]["title"] == "Data Analyst"
+    assert d["experience"][0]["bullets"] == ["Built a Power BI dashboard used by 40 dispatchers"]
+    assert d["projects"][0]["name"] == "Bike share forecast"
+    assert d["projects"][0]["tech"] == ["Python", "scikit-learn"]
+    edu = d["education"][0]
+    assert (edu["school"], edu["degree"]) == ("University of Toronto", "BSc Statistics")
+
+
+# --------------------------------------------------------------- fit check
+
+POSTING = {
+    "title": "Growth Marketing Intern",
+    "company": "Example Games",
+    "description": (
+        "What you need:\n"
+        "- Experience running LinkedIn content\n"
+        "- Comfortable with LinkedIn Sales Navigator\n"
+        "- 2+ years of paid ads management\n"
+        "Nice to have:\n"
+        "- Some Python\n"
+    ),
+}
+
+
+def fit_reply():
+    return {
+        "requirements": [
+            {
+                "text": "Experience running LinkedIn content",
+                "must": True,
+                "status": "met",
+                "evidence": "Ran the founder's LinkedIn end to end",
+            },
+            {
+                "text": "Comfortable with LinkedIn Sales Navigator",
+                "must": True,
+                "status": "met",
+                "evidence": "build ICP lists with LinkedIn Sales Navigator",
+            },
+            # the model claims this, the profile doesn't back it
+            {
+                "text": "2+ years of paid ads management",
+                "must": True,
+                "status": "met",
+                "evidence": "Managed a $20k monthly Google Ads budget",
+            },
+            # not in the posting
+            {"text": "Fluent in Japanese", "must": True, "status": "missing", "evidence": ""},
+            {
+                "text": "Some Python",
+                "must": False,
+                "status": "partial",
+                "evidence": "Picked up a Python side project",
+            },
+        ],
+        "lead_with": [
+            "Ran the founder's LinkedIn end to end: wrote 77+ organic posts reaching 194,607 impressions in about 15 weeks",
+            "Shipped a viral TikTok campaign",  # not in the profile, must not survive
+        ],
+    }
+
+
+def test_fit_check_keeps_only_what_it_can_prove(profile, fake_llm):
+    llm = fake_llm(json_replies=[fit_reply()])
+    result = fit.check(POSTING, profile, llm)
+
+    texts = [r.text for r in result.requirements]
+    assert "Fluent in Japanese" not in texts and result.dropped == 1
+
+    ads = next(r for r in result.requirements if "paid ads" in r.text)
+    assert ads.status == "missing" and ads.evidence == "" and result.unproven == 1
+
+    li = next(r for r in result.requirements if "LinkedIn content" in r.text)
+    # evidence is the whole real line, not the model's excerpt
+    assert li.evidence.startswith("Ran the founder's LinkedIn end to end: wrote 77+")
+
+    assert result.lead_with == [fit_reply()["lead_with"][0]]
+    assert result.verdict == "stretch"  # 2 of 3 must-haves
+    assert "2 of 3" in result.summary and "paid ads" in result.summary
+
+
+def test_fit_check_refuses_without_material(profile, fake_llm):
+    with pytest.raises(ValueError):
+        fit.check({"title": "x", "description": ""}, profile, fake_llm())
+    with pytest.raises(ValueError):
+        fit.check(POSTING, profile, fake_llm(json_replies=[{"requirements": []}]))
+
+
+def test_verdict_thresholds():
+    R = fit.Requirement
+    assert fit.verdict_for([R("a", True, "met"), R("b", True, "met")])[0] == "apply"
+    assert fit.verdict_for([R("a", True, "met"), R("b", True, "missing")])[0] == "stretch"
+    assert fit.verdict_for([R("a", True, "missing"), R("b", True, "missing")])[0] == "skip"
+
+
+# ----------------------------------------------------------------- insights
+
+
+def test_skill_gaps_sorts_terms_into_buckets(cfg, profile):
+    jobs = [
+        {"title": "Growth intern", "description": "linkedin sales navigator, canva, figma, hubspot"},
+        {"title": "Content intern", "description": "canva and figma, hubspot reporting"},
+        {"title": "Community", "description": "discord, figma, canva, linkedin sales navigator"},
+        {"title": "Social", "description": "figma canva tiktok"},
+    ]
+    gaps = insights.skill_gaps(jobs, cfg, profile)
+    terms = {k: [r["term"].lower() for r in gaps[k]] for k in ("missing", "unproven", "strong")}
+    assert "figma" in terms["missing"]  # wanted by all four, not in the profile
+    assert "canva" in terms["unproven"]  # listed as a skill, never shown in a bullet
+    assert "linkedin sales navigator" in terms["strong"]  # used in a bullet
+    assert gaps["missing"][0]["count"] == 4
+
+
+def test_skill_gaps_needs_a_few_jobs(cfg, profile):
+    assert insights.skill_gaps([{"title": "a", "description": "figma"}], cfg, profile)["missing"] == []

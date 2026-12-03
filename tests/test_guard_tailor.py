@@ -69,6 +69,14 @@ def test_tailor_llm_reverts_hallucinated_bullets(profile, fake_llm):
     assert any("original wording" in w for w in t.warnings)
     assert any("Kubernetes" in w for w in t.warnings)
 
+    # the app shows each change next to the original, including the ones it threw out
+    by_after = {c["after"]: c for c in t.changes}
+    ok = by_after["Drove 194,607 impressions via 77+ organic LinkedIn posts in about 15 weeks"]
+    assert ok["before"] == profile.experience[0].bullets[0] and ok["kept"] == ""
+    bad = by_after["Built ICP lists of 500 gaming studios using HubSpot"]
+    assert bad["before"] == profile.experience[0].bullets[1] and bad["kept"]
+    assert all(c["where"] for c in t.changes)
+
 
 def test_tailor_llm_failure_falls_back(profile):
     class Broken:
