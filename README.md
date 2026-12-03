@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="website/assets/logo.svg" width="72" height="72" alt="offerhound logo">
+  <img src="website/assets/logo.svg" width="88" height="88" alt="offerhound logo">
 </p>
 
 <h1 align="center">offerhound</h1>

@@ -55,6 +55,7 @@ a { color: var(--blaze-ink); }
 }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
 .brand svg { flex: none; }
+.brand .dot { fill: var(--blaze); }
 .brand b { font: 700 19px/1 var(--display); letter-spacing: .2px; font-stretch: 85%; }
 .tabs { display: flex; gap: 2px; flex: 1; overflow-x: auto; }
 .tab {
