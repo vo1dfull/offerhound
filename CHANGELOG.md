@@ -4,6 +4,7 @@
 
 The "no terminal" release.
 
+- offerhound runs in the browser: [vo1dfull.github.io/offerhound/app/](https://vo1dfull.github.io/offerhound/app/). Same code, run by Pyodide in the page, with your files in the browser's storage. Settings has backup, restore and erase. Hunts read one board at a time there, job pages that block other sites can't be added by link, and there's no PDF output or form pre-fill.
 - `offerhound app` opens offerhound in its own window (Edge or Chrome in app mode, with a separate profile in your offerhound folder). First run is a setup screen: what you want, AI, your resume, a check of the details. Closing the window stops it. `offerhound-app` does the same without a console window.
 - Profile and Settings screens. You can edit experience, projects, education, skills and form answers, re-import a resume, change your search and switch AI providers without opening a file. Saving reads the file back before keeping it; if it doesn't load, the previous one stays.
 - The AI key can be set from Settings. It goes to `.env`, and the app only shows its last four characters.
@@ -12,6 +13,9 @@ The "no terminal" release.
 - Progress tab: which skills your matches keep asking for, split into missing, listed but never shown in a bullet, and shown. Counting only, no AI.
 - Resume import without AI understands Markdown resumes (headings, bold, links), finds the location on the contact line, picks up a project's tech line and handles "degree, school" in either order.
 - `offerhound dashboard` works before setup and shows the setup screen.
+- Drafted application answers have a Copy button. Settings can remove a saved AI key.
+- A job link that can't be read now says so instead of reporting an internal error.
+- Re-importing a resume on the Profile page shows what it found; the summary used to vanish when the page redrew.
 - Fixed: resumes whose PDF stores bullets as an invisible control character (common in Word exports) produced a `profile.toml` that didn't load. Those bullets are read as bullets now, and an import is checked before it replaces your profile.
 - Fixed: `certifications` and `achievements` were written after `[skills]` in `profile.toml` (by the resume importer and in the example), which TOML reads as two skill groups. New files put them at the top, and older files are read correctly.
 

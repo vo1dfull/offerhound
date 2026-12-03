@@ -52,6 +52,8 @@ code, pre { font-family: var(--mono); }
 }
 .btn:hover { background: var(--ink); color: var(--panel); }
 .btn.small { padding: 9px 13px; font-size: 15px; }
+.btn.go { background: var(--blaze); border-color: var(--blaze); color: var(--ink); font-size: 17px; padding: 15px 22px; }
+.btn.go:hover { background: var(--ink); border-color: var(--ink); color: var(--panel); }
 
 /* ---------- hero ---------- */
 .hero-bg { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); }
@@ -76,6 +78,8 @@ code, pre { font-family: var(--mono); }
 .lede { font-size: 20px; line-height: 1.5; max-width: 38ch; margin: 0 0 26px; }
 .fine { color: var(--moss); font-size: 15px; margin: 16px 0 0; }
 
+.cta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 16px; }
+.cta .or { color: var(--moss); font-size: 15px; }
 .install {
   display: flex; align-items: center; gap: 10px; max-width: 100%;
   background: var(--ink); color: var(--term-fg); border-radius: 10px; padding: 8px 8px 8px 16px;
@@ -287,7 +291,7 @@ footer a { color: var(--ink); }
   .hero h1 .l:nth-child(2) > span { animation-delay: .1s; }
   .hero h1 .l:nth-child(3) > span { animation-delay: .2s; }
   .scribble path { stroke-dasharray: 240; stroke-dashoffset: 240; animation: draw .7s .95s ease-out forwards; }
-  .lede, .install, .hero .fine { animation: fade .8s .35s var(--ease) both; }
+  .lede, .cta, .install, .hero .fine { animation: fade .8s .35s var(--ease) both; }
   .live { animation: fade .9s .2s var(--ease) both; }
   .hero-bg::before { animation: drift 48s ease-in-out infinite alternate; }
 

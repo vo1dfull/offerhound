@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Finds the jobs. Tailors the resume. Never makes stuff up.</b><br>
-  A job hunting tool that runs on your own computer.
+  A job hunting tool that runs in your browser or on your own computer.
 </p>
 
 <p align="center">
@@ -17,6 +17,7 @@
 </p>
 
 <p align="center">
+  <a href="https://vo1dfull.github.io/offerhound/app/"><b>Open it in your browser</b></a> ·
   <a href="https://vo1dfull.github.io/offerhound/">Website</a> ·
   <a href="https://vo1dfull.github.io/offerhound/docs.html">Guide</a> ·
   <a href="CHANGELOG.md">What's new</a>
@@ -30,7 +31,13 @@ offerhound goes the other way. It pulls jobs from official job board APIs, throw
 
 On a real run (entry-level software and data, India or remote) it read **8,188 postings from 43 boards and kept 22**. Every one of the other 8,166 is still in the dashboard with the reason it was dropped.
 
-Everything runs on your laptop. No account, no server, no tracking.
+Everything runs on your side. No account, no server, no tracking.
+
+## In your browser
+
+[Open offerhound](https://vo1dfull.github.io/offerhound/app/). Nothing to install: the first visit downloads Python for the page (about 12 MB, cached after that) and the same setup screens follow.
+
+It's the same code as the installed version, running in the browser through [Pyodide](https://pyodide.org). Your profile, jobs and settings are saved in that browser for that site only, so download a backup from Settings now and then (a backup is the same folder the installed version uses). What only the installed version does: daily runs on a schedule, adding a job by link from sites that block other web pages (paste the description instead), PDF output (print the resume to PDF instead) and pre-filling application forms.
 
 ## Install
 

@@ -34,6 +34,7 @@
         <li class="hide-sm"><a class="link" href="#funnel">What it does</a></li>
         <li class="hide-sm"><a class="link" href="#start">Install</a></li>
         <li class="hide-sm"><a class="link" href="docs.html">Guide</a></li>
+        <li class="hide-sm"><a class="link" href="app/">Open the app</a></li>
         <li><a class="btn small" href="https://github.com/vo1dfull/offerhound">
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.3l2 4.2 4.6.6-3.4 3.2.9 4.6L8 11.6l-4.1 2.3.9-4.6L1.4 6.1 6 5.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
           Star on GitHub</a></li>
@@ -47,13 +48,17 @@
         <span class="l"><span><span class="scribble">Never<svg viewBox="0 0 240 18" preserveAspectRatio="none" aria-hidden="true"><path d="M3 12c38-5 92-9 150-8 30 0 58 2 84 6"/></svg></span> makes stuff up.</span></span>
       </h1>
       <div class="hero-copy">
-        <p class="lede">offerhound is a job hunting tool that runs on your own computer. Every morning it checks hundreds of company job boards, drops the roles that don't fit you, ranks the rest, and writes a resume for each one using only things you've actually done.</p>
+        <p class="lede">offerhound is a job hunting tool that runs in your browser or on your own computer, never on a server of ours (there isn't one). It checks hundreds of company job boards, drops the roles that don't fit you, ranks the rest, and writes a resume for each one using only things you've actually done.</p>
 
+        <div class="cta">
+          <a class="btn go" href="app/">Open it in your browser</a>
+          <span class="or">or install it:</span>
+        </div>
         <div class="install" role="group" aria-label="Install command">
           <code id="hero-cmd">pipx install git+https://github.com/vo1dfull/offerhound</code>
           <button class="copy" type="button" data-copy-text="hero-cmd">Copy</button>
         </div>
-        <p class="fine">Free and MIT licensed. Python 3.11+ on Windows, macOS or Linux. No account, no server, nothing to sign up for. <a href="#start">Other ways to install</a></p>
+        <p class="fine">Free and MIT licensed. No account, nothing to sign up for. The browser version keeps everything in your browser; the installed one (Python 3.11+ on Windows, macOS or Linux) also runs daily and fills in application forms. <a href="#start">More on both</a></p>
       </div>
 
       <figure class="live" id="live" aria-label="Example terminal output of offerhound run">
@@ -221,12 +226,12 @@
         <div class="sec-head">
           <h2 id="start-h">Set up in about five minutes</h2>
           <ol class="steps">
-            <li>Install it with whichever tool you already use.</li>
-            <li><code>offerhound app</code> opens a window that asks what roles you want, what level, where, and for your resume.</li>
+            <li><a href="app/">Open it in your browser</a>, or install it with whichever tool you already use and run <code>offerhound app</code>.</li>
+            <li>It asks what roles you want, what level, where, and for your resume.</li>
             <li>It builds your profile from the resume. Give it a quick read under Profile. That's the only thing the AI is allowed to use.</li>
             <li>Run a hunt and go through your matches.</li>
           </ol>
-          <p class="fine">PDF resumes and the form filler use Chrome or Edge if you have either. If not, run <code>playwright install chromium</code> once. <a href="docs.html">The full guide</a> covers the rest.</p>
+          <p class="fine">In the browser, hunts run while the tab is open and your data stays in that browser, so download a backup from Settings now and then. Installed, PDF resumes and the form filler use Chrome or Edge if you have either. If not, run <code>playwright install chromium</code> once. <a href="docs.html">The full guide</a> covers the rest.</p>
         </div>
 
         <div class="term">

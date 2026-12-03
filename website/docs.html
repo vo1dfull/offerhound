@@ -31,6 +31,7 @@
   <div class="wrap docs">
     <nav aria-label="Guide sections">
       <ol>
+        <li><a href="#browser">In your browser</a></li>
         <li><a href="#install">Install</a></li>
         <li><a href="#first-run">First run</a></li>
         <li><a href="#profile">Your profile</a></li>
@@ -46,6 +47,17 @@
     <main id="main" class="doc">
       <h1>The guide</h1>
       <p class="intro">Everything from installing to landing the interview. Commands work the same in Windows Command Prompt, PowerShell, and macOS/Linux terminals.</p>
+
+      <h2 id="browser">In your browser</h2>
+      <p><a href="app/">Open offerhound</a> and it runs right there. The first visit downloads Python for the page (about 12 MB, cached after that), then the same setup screens as the installed version: what you want, AI, your resume, a check of the details.</p>
+      <p>It is the installed version's own code, running in the browser through <a href="https://pyodide.org">Pyodide</a>. The differences:</p>
+      <ul>
+        <li>Your profile, jobs and settings are saved in this browser, for this site only. Clearing the site's data deletes them, so use <b>Settings, Download a backup</b> now and then. A backup is the same folder the installed version uses, and <b>Restore a backup</b> brings it back here or in another browser.</li>
+        <li>Hunts run while the tab is open and read one board at a time, so the first takes a few minutes. Nothing runs on a schedule.</li>
+        <li>A job page that doesn't let other websites read it (LinkedIn, many careers sites) can't be added by link: paste the description. Himalayas is skipped for the same reason.</li>
+        <li>No PDF and no form pre-fill. Open the tailored resume and print it to PDF; drafted answers have a Copy button.</li>
+        <li>Your AI key is kept in the browser. Anyone using the same browser profile could find it, so on a shared computer remove it in Settings when you're done.</li>
+      </ul>
 
       <h2 id="install">Install</h2>
       <p>You need <a href="https://www.python.org/downloads/">Python 3.11 or newer</a>. On Windows, tick <b>Add python.exe to PATH</b> in the installer. Then pick one:</p>
@@ -157,6 +169,7 @@ industry = true           # counts toward the industry bonus</code></pre>
         <li>Everything lives in your offerhound folder. There is no offerhound server, account or analytics.</li>
         <li>The dashboard listens only on <code>127.0.0.1</code>, needs a one-time key from your terminal, and blocks requests from other websites.</li>
         <li>Your folder has its own <code>.gitignore</code> so your profile can't end up in a public repo, and <code>doctor</code> warns if it's inside one anyway.</li>
+        <li>The browser version keeps the same files in the browser's storage for this site. The page loads Python from jsDelivr, a public CDN; everything else it sends goes to job boards and your AI provider.</li>
         <li>The only data that leaves your laptop: requests to job board APIs, and, if you turn AI on, your profile and the job text going to the AI provider you chose. Use Ollama to keep even that local.</li>
       </ul>
 
