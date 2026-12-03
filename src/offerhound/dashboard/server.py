@@ -656,6 +656,7 @@ def make_handler(app: App, token: str, port: int):  # noqa: ANN201
 
         # ------------------------------------------------------------ utils
         def _send(self, code: int, body: bytes, ctype: str, extra: dict[str, str] | None = None) -> None:
+            self._drain()
             self.send_response(code)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
@@ -692,11 +693,24 @@ def make_handler(app: App, token: str, port: int):  # noqa: ANN201
             n = int(self.headers.get("Content-Length") or 0)
             if n > limit:
                 raise ValueError("request too large")
+            self._unread = False
             raw = self.rfile.read(n) if n else b"{}"
             data = json.loads(raw or b"{}")
             if not isinstance(data, dict):
                 raise ValueError("JSON body must be an object")
             return data
+
+        def _drain(self) -> None:
+            # Answering before the body is read (an error, a refusal) makes Windows reset the
+            # connection, and the page gets a network error instead of the message.
+            if not getattr(self, "_unread", False):
+                return
+            self._unread = False
+            n = int(self.headers.get("Content-Length") or 0)
+            if 0 < n <= MAX_BODY:
+                self.rfile.read(n)
+            elif n:
+                self.close_connection = True
 
         # ------------------------------------------------------------ verbs
         def do_GET(self) -> None:  # noqa: N802
@@ -712,6 +726,7 @@ def make_handler(app: App, token: str, port: int):  # noqa: ANN201
             self._dispatch("PUT")
 
         def _dispatch(self, method: str) -> None:
+            self._unread = True
             if not self._host_ok():
                 return self._err(403, "bad host")
             url = urlparse(self.path)
