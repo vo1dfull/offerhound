@@ -63,6 +63,8 @@ function huntForm(opt, choices) {
 }
 
 // ---------------------------------------------------------------------- AI
+const SHARED_NOTE = "No key needed. Requests go through offerhound's relay to Google's Gemini on its free tier, where Google may use what's sent to improve its products and people there may read it. That's the job post plus your name, location and work history, never your email or phone (resume import stays in the browser with this option). Everyone gets a few requests a minute and about 60 a day, and hunts don't use it. If any of that matters to you, pick a provider and use your own key.";
+
 function aiForm(opt, ai) {
   const provider = el("select", {}, opt.providers.map((p) => el("option", { value: p.key, text: p.name, selected: p.key === ai.provider })));
   const model = input({ value: ai.model || "", placeholder: "model name" });
@@ -74,20 +76,25 @@ function aiForm(opt, ai) {
   const forget = el("button", { type: "button", class: "linkish", text: "Remove the saved key" });
   const urlField = field("Base URL", baseUrl);
   const modelField = field("Model", model, "The default works. Change it if you prefer another model.");
+  const note = el("p", { class: "fine" });
   let lastProvider = ai.provider;
 
   const sync = () => {
     const p = opt.providers.find((x) => x.key === provider.value);
     if (provider.value !== lastProvider) { model.value = p.model; lastProvider = provider.value; }
     const off = provider.value === "none";
-    modelField.classList.toggle("hidden", off);
+    modelField.classList.toggle("hidden", off || p.shared);
     urlField.classList.toggle("hidden", provider.value !== "custom");
     keyField.classList.toggle("hidden", off || p.no_key);
     key.placeholder = ai.has_key ? `Saved (${ai.key_hint}). Paste a new key to replace it.` : "Paste your key";
     forget.classList.toggle("hidden", !ai.has_key);
     keyLink.classList.toggle("hidden", !p.key_url);
     if (p.key_url) { keyLink.href = p.key_url; keyLink.textContent = `Get a ${p.name.split(" (")[0]} key`; }
+    put(note, p.shared ? SHARED_NOTE : where);
   };
+  const where = WEB
+    ? "Your key is saved in this browser, for this site, and only sent to the provider you pick. Anyone using this browser profile could find it, so on a shared computer remove it when you're done. A key with a spending limit is a good idea either way."
+    : "Your key is saved in the .env file in your offerhound folder and only sent to the provider you pick.";
   provider.addEventListener("change", sync);
   sync();
 
@@ -117,14 +124,11 @@ function aiForm(opt, ai) {
       toast("Key removed");
     } catch (e) { toast(e.message, true); }
   }));
-  const where = WEB
-    ? "Your key is saved in this browser, for this site, and only sent to the provider you pick. Anyone using this browser profile could find it, so on a shared computer remove it when you're done. A key with a spending limit is a good idea either way."
-    : "Your key is saved in the .env file in your offerhound folder and only sent to the provider you pick.";
   const node = el("div", { class: "form" },
     field("Provider", provider),
     keyField, el("div", { class: "keylink" }, keyLink, forget),
     modelField, urlField,
-    el("p", { class: "fine", text: where }),
+    note,
     result);
   return { node, save, test };
 }
@@ -380,7 +384,7 @@ function browserData() {
     });
   });
   return el("section", { class: "ed-sec" }, el("h3", { text: "Your data" }),
-    el("p", { class: "fine", text: "Everything is saved in this browser, for this site only. offerhound has no server: apart from loading Python from a public CDN, the only requests go to job boards and, if you turned it on, your AI provider." }),
+    el("p", { class: "fine", text: "Everything is saved in this browser, for this site only. Nothing is kept on a server. Apart from loading Python from a public CDN, the only requests go to job boards and, if you turned it on, your AI provider (the free shared AI goes through a small relay to Google that doesn't log or store what you send)." }),
     el("p", { class: "fine", text: "Clearing this site's data in your browser deletes it all, so download a backup now and then. A backup is the same folder the desktop app uses, so it also moves your data to another browser or to the app." }),
     el("div", { class: "d-actions" }, save, restore, wipe));
 }
@@ -416,7 +420,11 @@ export async function openSetup(root, state, onFinish) {
         WEB && !state.has_config ? el("p", { class: "fine wiz-restore" }, "Used offerhound before? ", ...restoreButton("linkish", "Restore a backup")) : null,
         hunt.node, nav(next)];
     } else if (step === 1) {
-      const ai = aiForm(opt, settings.ai.provider === "none" && !settings.ai.has_key ? { ...settings.ai, provider: "groq", model: opt.providers[0].model } : settings.ai);
+      // no key yet: start on the shared AI where there is one (Groq otherwise), unless a no-key option is already picked
+      const cur = opt.providers.find((p) => p.key === settings.ai.provider);
+      const first = opt.providers.find((p) => p.shared) || opt.providers.find((p) => p.key === "groq");
+      const fresh = !settings.ai.has_key && (!cur || cur.key === "none" || !cur.no_key);
+      const ai = aiForm(opt, fresh ? { ...settings.ai, provider: first.key, model: first.model } : settings.ai);
       const next = el("button", { class: "btn primary", text: "Save and test" });
       next.addEventListener("click", () => busy(next, "Testing...", async () => {
         try {

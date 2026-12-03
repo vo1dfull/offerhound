@@ -42,6 +42,7 @@ class HttpError(Exception):
         super().__init__(f"{status or 'network'} error for {url}: {message}")
         self.url = url
         self.status = status
+        self.detail = message
 
 
 class NotFound(HttpError):

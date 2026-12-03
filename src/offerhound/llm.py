@@ -24,6 +24,11 @@ class LLMError(Exception):
     pass
 
 
+# The browser version's "Free shared AI": a relay that holds a Gemini key so visitors
+# don't need one (proxy/ in the repo). The option is hidden while this is empty.
+SHARED_AI_URL = ""
+
+
 class LLM:
     def __init__(self, cfg: LLMConfig) -> None:
         self.cfg = cfg
@@ -37,22 +42,30 @@ class LLM:
         return any(h in (self.cfg.base_url or "") for h in ("localhost", "127.0.0.1", "0.0.0.0"))  # noqa: S104
 
     @property
+    def is_shared(self) -> bool:
+        return bool(SHARED_AI_URL) and (self.cfg.base_url or "").rstrip("/") == SHARED_AI_URL.rstrip("/")
+
+    @property
     def enabled(self) -> bool:
         """Configured AND usable. A cloud provider without a key quietly stays off,
         so a fresh install works out of the box and AI turns on the moment you add a key."""
+        if self.is_shared:
+            return self.configured and http.IN_BROWSER  # the relay only answers the website
         return self.configured and (self.is_local or bool(self.cfg.api_key()))
 
     def complete(self, system: str, user: str, max_tokens: int = 1500) -> str:
         if not self.configured:
             raise LLMError('No LLM configured (llm.provider = "none").')
         if not self.enabled:
+            if self.is_shared:
+                raise LLMError("The free shared AI only works in the browser version. Pick another provider.")
             raise LLMError(f"No API key: add {self.cfg.api_key_env}=... to your .env file.")
         try:
             if self.cfg.provider == "anthropic":
                 return self._anthropic(system, user, max_tokens)
             return self._openai(system, user, max_tokens)
         except http.HttpError as e:
-            raise LLMError(_friendly(e, self.cfg)) from None
+            raise LLMError(_shared_error(e) if self.is_shared else _friendly(e, self.cfg)) from None
 
     def complete_json(self, system: str, user: str, max_tokens: int = 1500) -> dict[str, Any]:
         """Ask for JSON. One automatic repair attempt if the model rambles."""
@@ -71,7 +84,8 @@ class LLM:
     def _openai(self, system: str, user: str, max_tokens: int) -> str:
         url = self.cfg.base_url.rstrip("/") + "/chat/completions"
         headers = {}
-        key = self.cfg.api_key()
+        # a key saved for another provider stays home
+        key = "" if self.is_shared else self.cfg.api_key()
         if key:
             headers["Authorization"] = f"Bearer {key}"
         payload = {
@@ -80,7 +94,11 @@ class LLM:
             "temperature": self.cfg.temperature,
             "max_tokens": max_tokens,
         }
-        data = http.post_json(url, payload, headers=headers, timeout=self.cfg.timeout_seconds, retries=2)
+        # the relay's 429s mean "your share is used up", which a retry only makes worse
+        retries = 0 if self.is_shared else 2
+        data = http.post_json(
+            url, payload, headers=headers, timeout=self.cfg.timeout_seconds, retries=retries
+        )
         try:
             return data["choices"][0]["message"]["content"] or ""
         except (KeyError, IndexError, TypeError):
@@ -125,6 +143,19 @@ def _friendly(e: http.HttpError, cfg: LLMConfig) -> str:
     if e.status is None and "localhost" in (cfg.base_url or ""):
         return f"Can't reach {cfg.base_url}. Is Ollama/LM Studio running?"
     return f"LLM request failed: {e}"
+
+
+def _shared_error(e: http.HttpError) -> str:
+    # the relay writes its refusals for people ({"error": "..."}), so show them as they are
+    try:
+        said = json.loads(e.detail).get("error")
+    except (ValueError, TypeError, AttributeError):
+        said = None
+    if isinstance(said, str) and said:
+        return said[:300]
+    if e.status is None:
+        return "Couldn't reach the free shared AI. Check your connection and try again."
+    return f"The free shared AI didn't answer ({e.status}). Try again later, or add your own key in Settings."
 
 
 _FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)```", re.S)

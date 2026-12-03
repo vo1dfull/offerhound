@@ -189,6 +189,7 @@ class FakeLLM:
         self.calls = []
         self.enabled = True
         self.configured = True
+        self.is_shared = False
 
     def complete(self, system, user, max_tokens=1500):
         self.calls.append((system, user))

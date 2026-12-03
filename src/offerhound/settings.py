@@ -16,7 +16,8 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from offerhound import presets
+from offerhound import http, presets
+from offerhound import llm as llm_client
 from offerhound.config import ConfigError, LLMConfig, Paths, Profile, _build
 from offerhound.text import toml_str
 
@@ -25,6 +26,16 @@ CHOICES_FILE = "choices.json"
 
 # What the app offers in its AI dropdown. Model names can be changed in the app.
 PROVIDERS: dict[str, dict[str, Any]] = {
+    # base_url comes from llm.SHARED_AI_URL; only offered in the browser, once that is set
+    "shared": {
+        "name": "Free shared AI (Gemini, no key)",
+        "provider": "openai_compatible",
+        "base_url": "",
+        "model": "gemini-shared",
+        "key_url": "",
+        "no_key": True,
+        "shared": True,
+    },
     "groq": {
         "name": "Groq (free, no card)",
         "provider": "openai_compatible",
@@ -116,9 +127,18 @@ def provider_key(llm: LLMConfig) -> str:
     if llm.provider == "anthropic":
         return "anthropic"
     for key, p in PROVIDERS.items():
-        if p["base_url"] and p["base_url"].rstrip("/") == (llm.base_url or "").rstrip("/"):
+        url = base_url_of(p)
+        if url and url.rstrip("/") == (llm.base_url or "").rstrip("/"):
             return key
     return "custom"
+
+
+def base_url_of(p: dict[str, Any]) -> str:
+    return llm_client.SHARED_AI_URL if p.get("shared") else p["base_url"]
+
+
+def shared_ai_available() -> bool:
+    return http.IN_BROWSER and bool(llm_client.SHARED_AI_URL)
 
 
 def ai_view(llm: LLMConfig) -> dict[str, Any]:
@@ -157,8 +177,10 @@ def save_ai(
     if provider not in PROVIDERS:
         raise ValueError(f"unknown AI provider '{provider}'")
     p = PROVIDERS[provider]
-    model = (model or p["model"]).strip()
-    base_url = (base_url if provider == "custom" else p["base_url"]).strip()
+    if p.get("shared") and not shared_ai_available():
+        raise ValueError("the free shared AI is only in the browser version")
+    model = (p["model"] if p.get("shared") else model or p["model"]).strip()
+    base_url = (base_url if provider == "custom" else base_url_of(p)).strip()
     if provider == "custom" and not base_url.startswith(("http://", "https://")):
         raise ValueError("give the service's base URL, starting with https://")
     if p["provider"] != "none" and not model:

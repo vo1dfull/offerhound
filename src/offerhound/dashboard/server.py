@@ -244,8 +244,10 @@ def _options() -> dict[str, Any]:
                 "model": p["model"],
                 "key_url": p["key_url"],
                 "no_key": bool(p.get("no_key")),
+                "shared": bool(p.get("shared")),
             }
             for k, p in settings.PROVIDERS.items()
+            if not p.get("shared") or settings.shared_ai_available()
         ],
         "region_guess": _guess_region(),
     }
@@ -540,7 +542,11 @@ class Api:
                 reply = llm.complete("You are a connection test.", "Reply with just the word: ready", 400)
             except LLMError as e:
                 return {"ok": False, "error": str(e)}
-            return {"ok": True, "reply": reply.strip()[:80], "model": llm.cfg.model}
+            return {
+                "ok": True,
+                "reply": reply.strip()[:80],
+                "model": "Gemini" if llm.is_shared else llm.cfg.model,
+            }
 
         if route == ("GET", "/api/profile"):
             if not paths.profile.exists():
@@ -773,7 +779,9 @@ def _import(app: App, name: str, data: bytes) -> dict[str, Any]:
                 llm = LLM(load_config(paths.config).llm)
             except ConfigError:
                 llm = None
-        imp = resume_import.import_resume(tmp, llm if llm and llm.enabled else None)
+        # the shared AI is Google's free tier: a resume (with your email and phone) isn't sent there
+        use = llm is not None and llm.enabled and not llm.is_shared
+        imp = resume_import.import_resume(tmp, llm if use else None)
         resume_import.write_profile(imp, paths.profile, name)
     except resume_import.ImportFailed as e:
         raise ValueError(str(e)) from None

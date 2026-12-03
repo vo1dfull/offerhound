@@ -160,6 +160,16 @@ def test_llm_scoring_budget_and_cache(home, cfg, profile, db, patched_sources, f
     assert len(reviewed) >= 2
 
 
+def test_hunts_leave_the_shared_ai_alone(home, cfg, profile, db, patched_sources, fake_llm):
+    # the shared AI is a few requests a day per person: fit checks and tailoring only
+    h = Hunter(home, cfg, profile, db, log=lambda m: None)
+    h.llm = fake_llm(json_replies=[{"score": 90, "why": ["great"], "red_flags": []}] * 10)
+    h.llm.is_shared = True
+    rep = h.run()
+    assert rep.llm_scored == 0 and h.llm.calls == []
+    assert db.jobs(statuses=["matched"])  # keyword scores still rank everything
+
+
 def test_add_job_is_never_filtered(home, cfg, profile, db):
     from offerhound.sources import manual_job
 

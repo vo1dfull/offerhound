@@ -16,7 +16,7 @@ import zipfile
 
 import pytest
 
-from offerhound import http, settings, sources
+from offerhound import http, llm, resume_import, settings, sources
 from offerhound.dashboard import web
 
 RESUME = b"""# Sam Rivera
@@ -144,6 +144,25 @@ def test_backup_restore_and_erase(browser):
     r = call("POST", "/api/restore", {"data": r["data"]})
     assert r["status"] == 200 and r["data"]["state"]["ready"]
     assert "talked to the recruiter" in call("GET", f"/api/job/{job}")["data"]["job"]["notes"]
+
+
+def test_shared_ai_setting_and_the_resume_stays_in_the_browser(browser, monkeypatch):
+    call, home, _ = browser
+    choices = {"roles": ["data"], "level": "entry", "region": "canada", "cities": ["Toronto"]}
+    assert call("POST", "/api/setup", {"choices": choices})["status"] == 200
+    assert call("PUT", "/api/settings/ai", {"provider": "shared"})["status"] == 400  # no relay yet
+
+    monkeypatch.setattr(llm, "SHARED_AI_URL", "https://offerhound-ai.example.workers.dev/v1")
+    monkeypatch.setattr(http, "IN_BROWSER", True)
+    r = call("PUT", "/api/settings/ai", {"provider": "shared", "model": "something-else"})
+    assert r["status"] == 200
+    assert r["data"]["ai"]["provider"] == "shared" and r["data"]["ai"]["model"] == "gemini-shared"
+
+    # a resume has an email and phone number in it: it isn't sent to Google's free tier
+    monkeypatch.setattr(resume_import, "with_llm", lambda *a: pytest.fail("resume went to the shared AI"))
+    task = call("POST", "/api/resume", {"name": "cv.md", "data": b64(RESUME)})["data"]["task"]
+    assert call.wait(task)["status"] == "done"
+    assert call("GET", "/api/state")["data"]["ready"]
 
 
 def zip_of(files: dict) -> str:

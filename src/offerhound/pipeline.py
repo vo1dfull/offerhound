@@ -216,7 +216,8 @@ class Hunter:
                 ],
                 key=lambda p: -p[1].score,
             )
-            budget = self.cfg.llm.max_scores_per_run
+            # the shared AI is a small allowance per person: keep it for fit checks and tailoring
+            budget = 0 if self.llm.is_shared else self.cfg.llm.max_scores_per_run
             for row, _kw, _flags in candidates:
                 if row["llm_score"] is not None and self.db.get_meta(f"llmfp:{row['id']}") == fp:
                     llm_results[row["id"]] = (row["llm_score"], [], list(row["red_flags"]))
