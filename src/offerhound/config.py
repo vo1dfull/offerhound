@@ -471,6 +471,12 @@ class Profile:
 
 def load_profile(path: Path) -> Profile:
     data = _read_toml(path)
+    # Older versions wrote these after [skills], which files them as skill groups.
+    skills = data.get("skills")
+    if isinstance(skills, dict):
+        for key in ("certifications", "achievements"):
+            if isinstance(skills.get(key), list) and not data.get(key):
+                data[key] = skills.pop(key)
     if "basics" not in data:
         raise ConfigError("profile.toml needs a [basics] section with first_name and last_name")
     prof = _build(Profile, data, "profile.toml")

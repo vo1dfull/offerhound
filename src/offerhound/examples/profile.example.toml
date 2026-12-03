@@ -8,6 +8,10 @@
 # This file stays on your computer. Never commit it.
 # ------------------------------------------------------------------------------
 
+# Certifications and awards, one string each.
+certifications = []
+achievements = []
+
 [basics]
 first_name = "TODO"
 last_name = "TODO"
@@ -54,8 +58,6 @@ core = []        # e.g. ["Content strategy", "LinkedIn ghostwriting", "Community
 tools = []       # e.g. ["LinkedIn Sales Navigator", "Canva", "Notion"]
 technical = []   # e.g. ["Python", "C++", "Linux", "Wireshark"]
 
-certifications = []
-achievements = []
 
 # Answers to the questions every application asks. Used by the form copilot.
 # Sensitive questions (gender, caste, religion, disability...) are NEVER auto-filled.

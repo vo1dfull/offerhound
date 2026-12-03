@@ -891,6 +891,10 @@ def render_profile(imp: Imported, source_name: str = "") -> str:
     a("# This file stays on your computer. Never commit it.")
     a("# " + "-" * 78)
     a("")
+    # top-level keys have to come before the first [table], or TOML files them under it
+    a(f"certifications = {_arr(d['certifications'])}")
+    a(f"achievements = {_arr(d['achievements'])}")
+    a("")
     a("[basics]")
     for k, placeholder in (
         ("first_name", "TODO"),
@@ -942,9 +946,6 @@ def render_profile(imp: Imported, source_name: str = "") -> str:
         a('core = []        # e.g. ["Python", "SQL", "Figma"]')
     for key, items in d["skills"].items():
         a(f"{key} = {_arr(items)}")
-    a("")
-    a(f"certifications = {_arr(d['certifications'])}")
-    a(f"achievements = {_arr(d['achievements'])}")
     a("")
     a(_ANSWERS_BLOCK)
     return "\n".join(w).rstrip() + "\n"
