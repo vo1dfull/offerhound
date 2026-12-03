@@ -50,9 +50,12 @@ export async function api(path, opts = {}) {
 }
 
 export function toast(msg, isErr = false) {
-  const t = el("div", { class: "toast" + (isErr ? " err" : ""), text: msg });
-  $("#toasts").append(t);
-  setTimeout(() => t.remove(), isErr ? 9000 : 4500);
+  const box = $("#toasts");
+  // the same message again (a second click, say) restarts the one on screen
+  let t = [...box.children].find((n) => n.textContent === msg);
+  if (t) clearTimeout(t._timer);
+  else box.append(t = el("div", { class: "toast" + (isErr ? " err" : ""), text: msg }));
+  t._timer = setTimeout(() => t.remove(), isErr ? 9000 : 4500);
 }
 
 export async function waitTask(id, onLog) {
