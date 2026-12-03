@@ -1,0 +1,114 @@
+// Small helpers shared by the app's screens. No third-party code.
+// Anything that came from the internet or a file is untrusted, so the DOM is
+// built with textContent only. Never innerHTML with data.
+
+const hash = new URLSearchParams(location.hash.slice(1));
+if (hash.get("t")) {
+  sessionStorage.setItem("oh-token", hash.get("t"));
+  history.replaceState(null, "", location.pathname); // keep the token out of screenshots
+}
+export const TOKEN = sessionStorage.getItem("oh-token") || "";
+
+export const $ = (sel, root = document) => root.querySelector(sel);
+export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+export function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") node.className = v;
+    else if (k === "text") node.textContent = v;
+    else if (k === "value") node.value = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of children.flat()) {
+    if (c === null || c === undefined || c === false) continue;
+    node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return node;
+}
+
+// DOM's replaceChildren() would render null as the text "null"; drop empties first.
+export const put = (node, ...kids) =>
+  node.replaceChildren(...kids.flat().filter((k) => k !== null && k !== undefined && k !== false));
+
+export class ApiError extends Error {
+  constructor(message, data) { super(message); this.data = data; }
+}
+
+export async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    method: opts.method || "GET",
+    headers: { "X-OH-Token": TOKEN, ...(opts.body ? { "Content-Type": "application/json" } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  let data = {};
+  try { data = await res.json(); } catch { /* empty body */ }
+  if (!res.ok) throw new ApiError(data.error || `Request failed (${res.status})`, data);
+  return data;
+}
+
+export function toast(msg, isErr = false) {
+  const t = el("div", { class: "toast" + (isErr ? " err" : ""), text: msg });
+  $("#toasts").append(t);
+  setTimeout(() => t.remove(), isErr ? 9000 : 4500);
+}
+
+export async function waitTask(id, onLog) {
+  for (;;) {
+    const t = await api(`/api/task/${id}`);
+    if (onLog) onLog(t.log || []);
+    if (t.status === "done") return t.result;
+    if (t.status === "error") throw new Error(t.error || "Task failed");
+    await new Promise((r) => setTimeout(r, 900));
+  }
+}
+
+// Run a button's job while showing that it's busy; restores the label after.
+export async function busy(btn, label, fn) {
+  const old = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = label;
+  try { return await fn(); }
+  finally { btn.disabled = false; btn.textContent = old; }
+}
+
+export const ago = (iso) => {
+  if (!iso) return "";
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 3600) return `${Math.max(1, Math.round(s / 60))}m ago`;
+  if (s < 86400) return `${Math.round(s / 3600)}h ago`;
+  return `${Math.round(s / 86400)}d ago`;
+};
+export const heat = (s) => (s >= 75 ? "hot" : s >= 55 ? "warm" : "");
+// "2026-10-20" -> "Oct 20" (parsed as a local date, not UTC midnight)
+export const weekOf = (d) => {
+  const [y, m, day] = String(d).split("-").map(Number);
+  return day ? new Date(y, m - 1, day).toLocaleDateString([], { month: "short", day: "numeric" }) : String(d);
+};
+
+export function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(",", 2)[1] || "");
+    r.onerror = () => reject(new Error("Couldn't read that file"));
+    r.readAsDataURL(file);
+  });
+}
+
+// Form helpers
+export function field(label, input, hint) {
+  return el("label", { class: "field" }, el("span", { class: "lbl", text: label }), input,
+    hint ? el("span", { class: "hint", text: hint }) : null);
+}
+export const input = (attrs = {}) => el("input", { type: "text", ...attrs });
+// Values that still say TODO come through empty, with the TODO text as the hint.
+export function todoInput(value, attrs = {}) {
+  const isTodo = /TODO/.test(value || "");
+  // "TODO e.g. Pune" -> "e.g. Pune", "TODO company" -> "company"
+  const hint = isTodo ? value.replace(/^TODO\s*/i, "") : "";
+  return el("input", { type: "text", ...attrs, value: isTodo ? "" : value || "",
+    placeholder: attrs.placeholder ?? hint });
+}
+export const lines = (text) => String(text || "").split("\n").map((s) => s.trim()).filter(Boolean);

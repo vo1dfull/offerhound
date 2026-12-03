@@ -565,7 +565,13 @@ def expand_cities(cities: list[str]) -> list[str]:
 
 
 def city_examples(region: Region, n: int = 3) -> list[str]:
-    return [c.title() for c in region.cities if c not in _ALIAS_ONLY][:n]
+    out: list[str] = []
+    for c in region.cities:
+        # "delhi ncr" after "delhi" is the same place to a reader
+        if c in _ALIAS_ONLY or any(c.startswith(o.lower() + " ") for o in out):
+            continue
+        out.append(c.title())
+    return out[:n]
 
 
 def _q(s: str) -> str:

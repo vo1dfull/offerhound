@@ -39,6 +39,9 @@ dev = ["pytest>=8", "ruff>=0.5", "playwright>=1.44", "pypdf>=4"]
 [project.scripts]
 offerhound = "offerhound.cli:main"
 
+[project.gui-scripts]
+offerhound-app = "offerhound.app:main"
+
 [project.urls]
 Homepage = "https://vo1dfull.github.io/offerhound/"
 Repository = "https://github.com/vo1dfull/offerhound"

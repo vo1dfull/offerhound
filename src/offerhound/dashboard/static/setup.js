@@ -1,0 +1,403 @@
+// Setup, profile and settings screens. Everything here writes the same plain files
+// the terminal version uses (offerhound.toml, profile.toml, .env).
+import { $, api, busy, el, field, fileToBase64, input, lines, put, toast, todoInput, waitTask } from "./lib.js";
+
+let optionsCache = null;
+export async function getOptions() {
+  if (!optionsCache) optionsCache = await api("/api/options");
+  return optionsCache;
+}
+
+// A labelled block for controls that aren't a single input (a <label> would
+// forward clicks on its text to the first button inside).
+const group = (label, node, hint) => el("div", { class: "field" }, el("span", { class: "lbl", text: label }), node,
+  hint ? el("span", { class: "hint", text: hint }) : null);
+
+// ------------------------------------------------------------ hunt choices
+function huntForm(opt, choices) {
+  const c = { ...choices, roles: [...(choices.roles || [])], cities: [...(choices.cities || [])] };
+  const chips = el("div", { class: "chips", role: "group", "aria-label": "Roles" },
+    opt.roles.map((r) => {
+      const b = el("button", { type: "button", class: "chip", "aria-pressed": c.roles.includes(r.key) ? "true" : "false", text: r.name });
+      b.addEventListener("click", () => {
+        const on = b.getAttribute("aria-pressed") !== "true";
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+        c.roles = on ? [...c.roles, r.key] : c.roles.filter((k) => k !== r.key);
+      });
+      return b;
+    }));
+  const select = (items, value, onChange, blank) => {
+    const s = el("select", {}, blank ? el("option", { value: "", text: blank }) : null,
+      items.map((i) => el("option", { value: i.key, text: i.name, selected: i.key === value })));
+    s.addEventListener("change", () => onChange(s.value));
+    return s;
+  };
+  const cities = input({ value: c.cities.join(", ") });
+  const setCityHint = () => {
+    const r = opt.regions.find((x) => x.key === c.region);
+    cities.placeholder = r && r.examples.length ? `e.g. ${r.examples.join(", ")}` : "e.g. Berlin, Munich";
+  };
+  setCityHint();
+  cities.addEventListener("input", () => { c.cities = cities.value.split(",").map((s) => s.trim()).filter(Boolean); });
+  const box = (label, key) => {
+    const cb = el("input", { type: "checkbox", checked: c[key] });
+    cb.addEventListener("change", () => { c[key] = cb.checked; });
+    return el("label", { class: "check" }, cb, label);
+  };
+  const node = el("div", { class: "form" },
+    group("Roles you want (pick any)", chips),
+    el("div", { class: "grid2" },
+      field("Experience level", select(opt.levels, c.level, (v) => { c.level = v; })),
+      field("Where you're based", select(opt.regions, c.region, (v) => { c.region = v; setCityHint(); }))),
+    el("div", { class: "row-checks" }, box("Open to remote", "remote"), box("Open to hybrid", "hybrid")),
+    field("Cities you could work from", cities, "Comma separated. Leave empty if you only want remote jobs."),
+    field("Industry (optional)", select(opt.industries, c.industry, (v) => { c.industry = v; }, "Any industry")));
+  return {
+    node,
+    read() {
+      if (!c.roles.length) throw new Error("Pick at least one kind of role");
+      if (!c.remote && !c.cities.length) throw new Error("With remote off, add at least one city");
+      return c;
+    },
+  };
+}
+
+// ---------------------------------------------------------------------- AI
+function aiForm(opt, ai) {
+  const provider = el("select", {}, opt.providers.map((p) => el("option", { value: p.key, text: p.name, selected: p.key === ai.provider })));
+  const model = input({ value: ai.model || "", placeholder: "model name" });
+  const baseUrl = input({ value: ai.base_url || "", placeholder: "https://.../v1" });
+  const key = el("input", { type: "password", autocomplete: "off", spellcheck: "false" });
+  const keyLink = el("a", { target: "_blank", rel: "noopener noreferrer" });
+  const result = el("div", { class: "ai-result", role: "status" });
+  const keyField = field("API key", key);
+  const urlField = field("Base URL", baseUrl);
+  const modelField = field("Model", model, "The default works. Change it if you prefer another model.");
+  let lastProvider = ai.provider;
+
+  const sync = () => {
+    const p = opt.providers.find((x) => x.key === provider.value);
+    if (provider.value !== lastProvider) { model.value = p.model; lastProvider = provider.value; }
+    const off = provider.value === "none";
+    modelField.classList.toggle("hidden", off);
+    urlField.classList.toggle("hidden", provider.value !== "custom");
+    keyField.classList.toggle("hidden", off || p.no_key);
+    key.placeholder = ai.has_key ? `Saved (${ai.key_hint}). Paste a new key to replace it.` : "Paste your key";
+    keyLink.classList.toggle("hidden", !p.key_url);
+    if (p.key_url) { keyLink.href = p.key_url; keyLink.textContent = `Get a ${p.name.split(" (")[0]} key`; }
+  };
+  provider.addEventListener("change", sync);
+  sync();
+
+  const save = async () => {
+    const body = { provider: provider.value, model: model.value.trim(), base_url: baseUrl.value.trim() };
+    if (key.value.trim()) body.api_key = key.value.trim();
+    const res = await api("/api/settings/ai", { method: "PUT", body });
+    key.value = "";
+    ai = res.ai;
+    sync();
+    return res;
+  };
+  const test = async () => {
+    put(result, "Checking...");
+    result.className = "ai-result";
+    const r = await api("/api/settings/ai/test", { method: "POST", body: {} });
+    result.className = "ai-result " + (r.ok ? "ok" : "bad");
+    put(result, r.ok ? `Working. ${r.model} answered.` : r.error);
+    return r.ok;
+  };
+  const node = el("div", { class: "form" },
+    field("Provider", provider),
+    keyField, el("div", { class: "keylink" }, keyLink),
+    modelField, urlField,
+    el("p", { class: "fine" }, "Your key is saved in the .env file in your offerhound folder and only sent to the provider you pick."),
+    result);
+  return { node, save, test };
+}
+
+// ------------------------------------------------------------------ resume
+function resumeDrop(onDone) {
+  const status = el("div", { class: "drop-status", role: "status" });
+  const file = el("input", { type: "file", accept: ".pdf,.docx,.txt,.md,.json", class: "hidden" });
+  const pick = el("button", { type: "button", class: "btn primary", text: "Choose your resume" });
+  const zone = el("div", { class: "drop" },
+    el("b", { text: "Drop your resume here" }),
+    el("span", { text: "PDF, Word, text or Markdown. It stays on this computer." }),
+    pick, file, status);
+  const upload = async (f) => {
+    if (!f) return;
+    if (f.size > 12 * 1024 * 1024) { toast("That file is over 12 MB. Try a smaller export.", true); return; }
+    pick.disabled = true;
+    zone.classList.add("working");
+    put(status, `Reading ${f.name}...`);
+    try {
+      const { task } = await api("/api/resume", { method: "POST", body: { name: f.name, data: await fileToBase64(f) } });
+      const r = await waitTask(task);
+      put(status, el("b", { text: `Got it: ${r.roles} role${r.roles === 1 ? "" : "s"}, ${r.projects} project${r.projects === 1 ? "" : "s"}, ${r.bullets} bullet points, ${r.skills} skills.` }),
+        r.used_llm ? " Read by AI, and every line checked against your file." : "",
+        (r.notes || []).length ? el("ul", { class: "warn" }, r.notes.map((n) => el("li", { text: n }))) : null);
+      onDone(r);
+    } catch (e) {
+      put(status, el("span", { class: "bad", text: e.message }));
+    } finally {
+      pick.disabled = false;
+      zone.classList.remove("working");
+    }
+  };
+  pick.addEventListener("click", () => file.click());
+  file.addEventListener("change", () => upload(file.files[0]));
+  zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("over"); });
+  zone.addEventListener("dragleave", () => zone.classList.remove("over"));
+  zone.addEventListener("drop", (e) => { e.preventDefault(); zone.classList.remove("over"); upload(e.dataTransfer.files[0]); });
+  return zone;
+}
+
+// ----------------------------------------------------------------- profile
+const BASICS = [
+  ["first_name", "First name", ""], ["last_name", "Last name", ""],
+  ["email", "Email", "you@example.com"], ["phone", "Phone", "+1 555 0100"],
+  ["location", "City, country", "Toronto, Canada"], ["headline", "Headline", "Backend developer, CS grad"],
+  ["linkedin", "LinkedIn", "https://www.linkedin.com/in/..."], ["github", "GitHub", "https://github.com/..."],
+  ["portfolio", "Website", ""], ["current_company", "Current company", ""],
+];
+const ANSWERS = [
+  ["work_authorization", "Can you work there?", "Yes, I can work here without a visa"],
+  ["sponsorship", "Need visa sponsorship?", "No"],
+  ["start_date", "When can you start?", "Two weeks after an offer"],
+  ["notice_period", "Notice period", "None"],
+  ["relocation", "Relocation", "Open to relocating for the right role"],
+  ["expected_compensation", "Expected pay (leave empty to answer it yourself)", ""],
+];
+
+function bind(obj, key, node, read = (n) => n.value) {
+  node.addEventListener("input", () => { obj[key] = read(node); });
+  return node;
+}
+const clean = (v) => (/TODO/.test(v || "") ? "" : v || "");
+
+function basicsBlock(p, short = false) {
+  const keys = short ? BASICS.filter(([k]) => !["portfolio", "current_company"].includes(k)) : BASICS;
+  const summary = bind(p.basics, "summary", el("textarea", { rows: 3, placeholder: "Two plain sentences about what you do and what you've achieved." }));
+  summary.value = clean(p.basics.summary);
+  return el("div", { class: "grid2" },
+    keys.map(([k, label, ph]) => field(label, bind(p.basics, k, todoInput(p.basics[k], { placeholder: ph })))),
+    el("div", { class: "span2" }, field("Summary", summary)));
+}
+
+function answersBlock(p) {
+  return el("div", { class: "grid2" },
+    ANSWERS.map(([k, label, ph]) => field(label, bind(p.answers, k, todoInput(p.answers[k], { placeholder: ph })))));
+}
+
+// Blank out TODO placeholders before saving so they don't end up on a resume.
+function scrub(p) {
+  const walk = (o) => {
+    if (Array.isArray(o)) return o.map(walk).filter((x) => x !== "");
+    if (o && typeof o === "object") return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, walk(v)]));
+    return typeof o === "string" ? clean(o) : o;
+  };
+  return walk(p);
+}
+
+async function saveProfile(p) {
+  const res = await api("/api/profile", { method: "PUT", body: { profile: scrub(p) } });
+  return res;
+}
+
+function entryList(title, items, make, blank, addLabel) {
+  const wrap = el("div", { class: "entries" });
+  const draw = () => put(wrap, items.map((it, i) => el("div", { class: "entry" },
+    make(it),
+    el("div", { class: "entry-foot" }, el("button", {
+      type: "button", class: "btn quiet danger", text: "Remove",
+      onclick: () => { items.splice(i, 1); draw(); },
+    })))),
+  el("button", { type: "button", class: "btn", text: addLabel, onclick: () => { items.push(blank()); draw(); } }));
+  draw();
+  return el("section", { class: "ed-sec" }, el("h3", { text: title }), wrap);
+}
+
+function bulletsArea(obj, key, label, ph) {
+  const ta = el("textarea", { rows: Math.max(3, (obj[key] || []).length + 1), placeholder: ph });
+  ta.value = (obj[key] || []).map(clean).filter(Boolean).join("\n");
+  ta.addEventListener("input", () => { obj[key] = lines(ta.value); });
+  return field(label, ta, "One per line.");
+}
+
+export async function renderProfile(root, onSaved) {
+  const { profile: p, todos } = await api("/api/profile");
+  const exp = entryList("Experience", p.experience, (e) => el("div", { class: "grid2" },
+    field("Job title", bind(e, "title", todoInput(e.title))), field("Company", bind(e, "company", todoInput(e.company))),
+    field("Start", bind(e, "start", todoInput(e.start, { placeholder: "Jun 2024" }))),
+    field("End", bind(e, "end", todoInput(e.end, { placeholder: "empty = present" }))),
+    el("div", { class: "span2" }, bulletsArea(e, "bullets", "What you did", "Built X that did Y, cutting Z by 30%"))),
+  () => ({ company: "", title: "", start: "", end: "", location: "", url: "", bullets: [] }), "Add a role");
+  const edu = entryList("Education", p.education, (e) => el("div", { class: "grid2" },
+    field("School", bind(e, "school", todoInput(e.school))), field("Degree", bind(e, "degree", todoInput(e.degree))),
+    field("Start", bind(e, "start", todoInput(e.start))), field("End", bind(e, "end", todoInput(e.end))),
+    field("Grade (optional)", bind(e, "grade", todoInput(e.grade)))),
+  () => ({ school: "", degree: "", start: "", end: "", location: "", grade: "", details: [] }), "Add education");
+  const prj = entryList("Projects", p.projects, (e) => el("div", { class: "grid2" },
+    field("Name", bind(e, "name", todoInput(e.name))), field("Link", bind(e, "url", todoInput(e.url))),
+    el("div", { class: "span2" }, field("Built with", bind(e, "tech", todoInput((e.tech || []).join(", ")), (n) => n.value.split(",").map((s) => s.trim()).filter(Boolean)), "Comma separated.")),
+    el("div", { class: "span2" }, bulletsArea(e, "bullets", "What it does / what you did", ""))),
+  () => ({ name: "", url: "", tech: [], bullets: [] }), "Add a project");
+
+  const skillsTa = el("textarea", { rows: 4 });
+  skillsTa.value = Object.entries(p.skills || {}).map(([g, v]) => `${g}: ${v.map(clean).filter(Boolean).join(", ")}`).join("\n");
+  skillsTa.addEventListener("input", () => {
+    const out = {};
+    for (const line of lines(skillsTa.value)) {
+      const [g, rest] = line.includes(":") ? [line.slice(0, line.indexOf(":")), line.slice(line.indexOf(":") + 1)] : ["core", line];
+      out[g.trim() || "core"] = [...(out[g.trim() || "core"] || []), ...rest.split(",").map((s) => s.trim()).filter(Boolean)];
+    }
+    p.skills = out;
+  });
+
+  const save = el("button", { class: "btn primary", text: "Save profile" });
+  save.addEventListener("click", () => busy(save, "Saving...", async () => {
+    try {
+      const r = await saveProfile(p);
+      toast(r.todos.length ? `Saved. ${r.todos.length} field(s) still say TODO.` : "Profile saved");
+      if (onSaved) onSaved();
+    } catch (e) { toast(e.message, true); }
+  }));
+
+  put(root,
+    el("div", { class: "page-head" },
+      el("div", {}, el("h2", { text: "Your profile" }),
+        el("p", { text: "The only thing the AI may use about you. It can pick and rephrase lines from here, never add new ones." })),
+      el("div", { class: "page-actions" }, save)),
+    todos.length ? el("div", { class: "banner" }, el("b", { text: `${todos.length} field(s) still need you.` }), el("p", { text: "They're empty below with an example in grey. Fill in what applies and leave the rest blank." })) : null,
+    el("section", { class: "ed-sec" }, el("h3", { text: "Start from your resume" }),
+      el("p", { class: "fine", text: "Uploading replaces what's below. The current profile is kept as a backup file." }),
+      resumeDrop(() => renderProfile(root, onSaved))),
+    el("section", { class: "ed-sec" }, el("h3", { text: "About you" }), basicsBlock(p)),
+    exp, prj, edu,
+    el("section", { class: "ed-sec" }, el("h3", { text: "Skills" }),
+      field("Group: skills", skillsTa, 'One group per line, like "languages: Python, SQL". Only list what you can talk about.')),
+    el("section", { class: "ed-sec" }, el("h3", { text: "Certifications and awards" }), el("div", { class: "grid2" },
+      bulletsArea(p, "certifications", "Certifications", ""), bulletsArea(p, "achievements", "Achievements", ""))),
+    el("section", { class: "ed-sec" }, el("h3", { text: "Answers for application forms" }),
+      el("p", { class: "fine", text: "Used to pre-fill forms. Questions about gender, religion, disability and the like are never filled in." }),
+      answersBlock(p)),
+    el("div", { class: "page-foot" }, save.cloneNode(true)));
+  $(".page-foot .btn", root).addEventListener("click", () => save.click());
+}
+
+// ---------------------------------------------------------------- settings
+export async function renderSettings(root, onSaved) {
+  const [opt, s] = await Promise.all([getOptions(), api("/api/settings")]);
+  const hunt = huntForm(opt, s.choices);
+  const ai = aiForm(opt, s.ai);
+  const saveHunt = el("button", { class: "btn primary", text: "Save and rebuild my search" });
+  saveHunt.addEventListener("click", () => busy(saveHunt, "Saving...", async () => {
+    try {
+      await api("/api/settings/hunt", { method: "PUT", body: { choices: hunt.read() } });
+      toast("Saved. Run a hunt to use the new search.");
+      if (onSaved) onSaved();
+    } catch (e) { toast(e.message, true); }
+  }));
+  const saveAi = el("button", { class: "btn primary", text: "Save" });
+  const testAi = el("button", { class: "btn", text: "Test it" });
+  saveAi.addEventListener("click", () => busy(saveAi, "Saving...", async () => {
+    try { await ai.save(); toast("AI settings saved"); await ai.test(); if (onSaved) onSaved(); } catch (e) { toast(e.message, true); }
+  }));
+  testAi.addEventListener("click", () => busy(testAi, "Testing...", () => ai.test().catch((e) => toast(e.message, true))));
+  const quit = el("button", { class: "btn danger", text: "Quit offerhound" });
+  quit.addEventListener("click", async () => {
+    await api("/api/quit", { method: "POST", body: {} }).catch(() => {});
+    document.body.replaceChildren(el("div", { class: "empty" }, el("h3", { text: "offerhound has stopped" }), el("p", { text: "You can close this window." })));
+    window.close();
+  });
+  put(root,
+    el("div", { class: "page-head" }, el("div", {}, el("h2", { text: "Settings" }))),
+    el("section", { class: "ed-sec" }, el("h3", { text: "What you're looking for" }),
+      el("p", { class: "fine", text: "Saving rebuilds your search: the roles and keywords, the location rules and a fresh list of company job boards that fit." }),
+      hunt.node, el("div", { class: "d-actions" }, saveHunt)),
+    el("section", { class: "ed-sec" }, el("h3", { text: "AI" }),
+      el("p", { class: "fine", text: "Optional. With AI on, offerhound checks each job's requirements against your profile, rewrites resume lines in the job's words and drafts answers. Everything it writes is fact-checked against your profile." }),
+      ai.node, el("div", { class: "d-actions" }, saveAi, testAi)),
+    el("section", { class: "ed-sec" }, el("h3", { text: "Your files" }),
+      el("p", { class: "fine" }, "Everything lives in ", el("code", { text: s.home }), ". The folder is yours: plain text files plus a small database, nothing uploaded anywhere."),
+      el("div", { class: "d-actions" }, quit)));
+}
+
+// ------------------------------------------------------------------ wizard
+const STEPS = ["What you want", "AI", "Your resume", "Details", "Done"];
+
+export async function openSetup(root, state, onFinish) {
+  const opt = await getOptions();
+  let step = !state.has_config ? 0 : 2;
+  let settings = await api("/api/settings");
+  let profile = null;
+
+  const progress = () => el("ol", { class: "steps" }, STEPS.map((name, i) =>
+    el("li", { class: i === step ? "now" : i < step ? "done" : "", text: name })));
+  const nav = (...buttons) => el("div", { class: "wiz-nav" }, step > 0 && step < 4 ? el("button", { class: "btn quiet", text: "Back", onclick: () => go(step - 1) }) : el("span"), el("div", { class: "wiz-right" }, buttons));
+  const go = (n) => { step = n; draw().catch((e) => toast(e.message, true)); };
+
+  async function draw() {
+    let body;
+    if (step === 0) {
+      const hunt = huntForm(opt, settings.choices);
+      const next = el("button", { class: "btn primary", text: "Next" });
+      next.addEventListener("click", () => busy(next, "Setting up...", async () => {
+        try {
+          await api("/api/setup", { method: "POST", body: { choices: hunt.read() } });
+          settings = await api("/api/settings");
+          go(1);
+        } catch (e) { toast(e.message, true); }
+      }));
+      body = [el("h2", { text: "What are you looking for?" }),
+        el("p", { class: "lede", text: "This picks the job boards to watch and the rules for what counts as a match. You can change it any time." }),
+        hunt.node, nav(next)];
+    } else if (step === 1) {
+      const ai = aiForm(opt, settings.ai.provider === "none" && !settings.ai.has_key ? { ...settings.ai, provider: "groq", model: opt.providers[0].model } : settings.ai);
+      const next = el("button", { class: "btn primary", text: "Save and test" });
+      next.addEventListener("click", () => busy(next, "Testing...", async () => {
+        try {
+          await ai.save();
+          settings = await api("/api/settings");
+          if (settings.ai.provider === "none" || await ai.test()) go(2);
+        } catch (e) { toast(e.message, true); }
+      }));
+      body = [el("h2", { text: "Turn on AI (optional)" }),
+        el("p", { class: "lede", text: "AI reads each job's requirements and checks them against your profile, rewrites resume lines in the job's words and drafts answers. It can only use facts from your resume, and every line it writes gets checked." }),
+        ai.node, nav(el("button", { class: "btn quiet", text: "Skip for now", onclick: () => go(2) }), next)];
+    } else if (step === 2) {
+      const next = el("button", { class: "btn primary", text: "Next", disabled: state.profile_is_example });
+      next.addEventListener("click", () => go(3));
+      body = [el("h2", { text: "Add your resume" }),
+        el("p", { class: "lede", text: "offerhound builds your profile from it. Anything it can't find stays blank for you to fill in, never guessed." }),
+        resumeDrop(() => { state.profile_is_example = false; next.disabled = false; }),
+        nav(el("button", { class: "btn quiet", text: "I'll type it in", onclick: () => go(3) }), next)];
+    } else if (step === 3) {
+      profile = (await api("/api/profile")).profile;
+      const next = el("button", { class: "btn primary", text: "Save" });
+      next.addEventListener("click", () => busy(next, "Saving...", async () => {
+        try {
+          if (!clean(profile.basics.first_name).trim()) {
+            const first = $("input", root);
+            first.setAttribute("aria-invalid", "true");
+            first.focus();
+            throw new Error("Add your first name");
+          }
+          await saveProfile(profile);
+          go(4);
+        } catch (e) { toast(e.message, true); }
+      }));
+      body = [el("h2", { text: "Check the details" }),
+        el("p", { class: "lede", text: "These go on your resume and into application forms. You can edit your experience and skills later under Profile." }),
+        basicsBlock(profile, true), el("h3", { class: "sub", text: "Questions most applications ask" }), answersBlock(profile), nav(next)];
+    } else {
+      const go1 = el("button", { class: "btn primary big", text: "Run my first hunt" });
+      go1.addEventListener("click", () => onFinish(true));
+      body = [el("h2", { text: "You're set" }),
+        el("p", { class: "lede", text: "The first hunt reads a few thousand postings from the boards picked for you and keeps the ones that fit. It takes a minute or two." }),
+        el("div", { class: "wiz-done" }, go1, el("button", { class: "btn quiet", text: "Not now", onclick: () => onFinish(false) }))];
+    }
+    put(root, el("div", { class: "wizard" }, el("div", { class: "wiz-brand" }, el("b", { text: "offerhound" }), progress()), el("div", { class: "card" }, body)));
+  }
+  await draw();
+}

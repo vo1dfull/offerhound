@@ -211,18 +211,9 @@ def _wizard(choices: presets.Choices) -> tuple[presets.Choices, str, str]:
 
 
 def _write_env(path: Path, key: str) -> None:
-    pkg = resources.files("offerhound") / "examples"
-    text = (
-        path.read_text(encoding="utf-8")
-        if path.exists()
-        else (pkg / "env.example").read_text(encoding="utf-8")
-    )
-    if re.search(r"^\s*OFFERHOUND_API_KEY\s*=", text, re.M):
-        text = re.sub(r"^\s*OFFERHOUND_API_KEY\s*=.*$", f"OFFERHOUND_API_KEY={key}", text, flags=re.M)
-    else:
-        text = text.rstrip() + f"\nOFFERHOUND_API_KEY={key}\n"
-    path.write_text(text, encoding="utf-8")
-    os.environ["OFFERHOUND_API_KEY"] = key
+    from offerhound.settings import write_key
+
+    write_key(path, key)
 
 
 def _import_into(ctx: Ctx, resume: str, use_ai: bool = True) -> bool:
@@ -740,10 +731,16 @@ def cmd_note(ctx: Ctx, args: argparse.Namespace) -> int:
 
 
 def cmd_dashboard(ctx: Ctx, args: argparse.Namespace) -> int:
-    from offerhound.dashboard.server import serve
+    from offerhound.dashboard.server import App, serve
 
-    serve(ctx.hunter(), port=args.port, open_browser=not args.no_open)
+    serve(App(ctx.paths), port=args.port, open_browser=not args.no_open)
     return 0
+
+
+def cmd_app(ctx: Ctx, args: argparse.Namespace) -> int:
+    from offerhound import app
+
+    return app.run(ctx.paths, use_window=not args.browser)
 
 
 def cmd_export(ctx: Ctx, args: argparse.Namespace) -> int:
@@ -879,6 +876,8 @@ def build_parser() -> argparse.ArgumentParser:
     s = add("note", cmd_note, "add a note to a job")
     s.add_argument("id")
     s.add_argument("text", nargs="+")
+    s = add("app", cmd_app, "open offerhound in its own window (setup, matches, everything)")
+    s.add_argument("--browser", action="store_true", help="use a normal browser tab instead of a window")
     s = add("dashboard", cmd_dashboard, "open the local web dashboard")
     s.add_argument("--port", type=int, default=8765)
     s.add_argument("--no-open", action="store_true", help="don't open a browser tab")
@@ -898,7 +897,9 @@ def main(argv: list[str] | None = None) -> int:
             print(
                 f"\n  {_c('1', 'offerhound')} {__version__}: finds the jobs, tailors the resume, never makes stuff up."
             )
-            print(f"\n  New here? Start with:  {_c('1', 'offerhound init')}\n")
+            print(
+                f"\n  New here? Open the app:  {_c('1', 'offerhound app')}   (or set up in here: offerhound init)\n"
+            )
         parser.print_help()
         return 0
     ctx = Ctx(args.home)
