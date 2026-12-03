@@ -122,6 +122,12 @@ class DB:
         with self._lock:
             self.conn.close()
 
+    def snapshot(self, dest: Path) -> None:
+        """Write a consistent copy to ``dest``, even while the database is in use."""
+        with self._lock:
+            self.conn.commit()
+            self.conn.execute("VACUUM INTO ?", (str(dest),))
+
     @contextmanager
     def tx(self) -> Iterator[sqlite3.Connection]:
         with self._lock:
