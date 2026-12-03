@@ -234,14 +234,12 @@ def _import_into(ctx: Ctx, resume: str, use_ai: bool = True) -> bool:
     )
     try:
         imp = resume_import.import_resume(src, llm)
+        backup = resume_import.write_profile(imp, ctx.paths.profile, src.name)
     except resume_import.ImportFailed as e:
         bad(str(e))
         return False
-    if ctx.paths.profile.exists():
-        backup = ctx.paths.profile.with_name(f"profile.backup-{datetime.now():%Y%m%d-%H%M%S}.toml")
-        ctx.paths.profile.replace(backup)
+    if backup:
         print(f"       (your previous profile was saved as {backup.name})")
-    ctx.paths.profile.write_text(resume_import.render_profile(imp, src.name), encoding="utf-8")
     d = imp.data
     n_bullets = sum(len(e["bullets"]) for e in d["experience"]) + sum(
         len(p["bullets"]) for p in d["projects"]

@@ -8,10 +8,10 @@ boards. The result is plain, commented TOML you can keep tuning.
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field
 
 from offerhound.companies import COMPANIES
+from offerhound.text import toml_str
 
 # --------------------------------------------------------------------------- #
 # Roles
@@ -574,8 +574,7 @@ def city_examples(region: Region, n: int = 3) -> list[str]:
     return out[:n]
 
 
-def _q(s: str) -> str:
-    return json.dumps(s, ensure_ascii=False)
+_q = toml_str
 
 
 def _list(items: list[str] | tuple[str, ...], indent: str = "  ", width: int = 96) -> str:

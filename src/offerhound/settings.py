@@ -18,6 +18,7 @@ from typing import Any
 
 from offerhound import presets
 from offerhound.config import ConfigError, LLMConfig, Paths, Profile, _build
+from offerhound.text import toml_str
 
 KEY_ENV = "OFFERHOUND_API_KEY"
 CHOICES_FILE = "choices.json"
@@ -137,15 +138,15 @@ def _set_table_values(text: str, table: str, values: dict[str, str]) -> str:
     lines = text.splitlines()
     start = next((i for i, ln in enumerate(lines) if ln.strip() == f"[{table}]"), None)
     if start is None:
-        block = [f"[{table}]"] + [f"{k} = {json.dumps(v)}" for k, v in values.items()]
+        block = [f"[{table}]"] + [f"{k} = {toml_str(v)}" for k, v in values.items()]
         return text.rstrip() + "\n\n" + "\n".join(block) + "\n"
     end = next((i for i in range(start + 1, len(lines)) if lines[i].lstrip().startswith("[")), len(lines))
     todo = dict(values)
     for i in range(start + 1, end):
         m = re.match(r"\s*([A-Za-z_]+)\s*=", lines[i])
         if m and m.group(1) in todo:
-            lines[i] = f"{m.group(1)} = {json.dumps(todo.pop(m.group(1)))}"
-    lines[start + 1 : start + 1] = [f"{k} = {json.dumps(v)}" for k, v in todo.items()]
+            lines[i] = f"{m.group(1)} = {toml_str(todo.pop(m.group(1)))}"
+    lines[start + 1 : start + 1] = [f"{k} = {toml_str(v)}" for k, v in todo.items()]
     return "\n".join(lines) + "\n"
 
 
@@ -256,8 +257,7 @@ def profile_from(data: dict[str, Any]) -> Profile:
     return prof
 
 
-def _q(s: Any) -> str:
-    return json.dumps(str(s), ensure_ascii=False)
+_q = toml_str
 
 
 def _arr(items: list[str]) -> str:

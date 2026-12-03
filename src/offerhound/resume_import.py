@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from offerhound import guard
-from offerhound.text import clean_whitespace, fold
+from offerhound.text import clean_whitespace, fold, plain_chars, toml_str
 
 MAX_INPUT_BYTES = 15 * 1024 * 1024
 MAX_TEXT_CHARS = 18_000
@@ -115,7 +115,7 @@ def extract_text(path: Path) -> str:
         raise ImportFailed(f"{ext} files aren't supported. Save it as PDF, DOCX or TXT and try again.")
     else:
         raise ImportFailed(f"don't know how to read {ext or 'that'} files (use PDF, DOCX, TXT, MD or JSON)")
-    text = text.replace("\r", "").replace("­", "")
+    text = plain_chars(text.replace("\r", "").replace("­", ""))
     text = re.sub(r"(\w)-\n(\w)", r"\1\2", text)  # re-join hyphenated line breaks
     text = clean_whitespace(text)
     if len(re.sub(r"\s", "", text)) < 80:
@@ -900,14 +900,37 @@ def import_resume(path: Path, llm: Any | None = None) -> Imported:
     return heuristic(text)
 
 
-def _q(s: str) -> str:
-    return json.dumps(s, ensure_ascii=False)
+_q = toml_str
 
 
 def _arr(items: list[str], indent: str = "  ") -> str:
     if not items:
         return "[]"
     return "[\n" + "".join(f"{indent}{_q(x)},\n" for x in items) + "]"
+
+
+def write_profile(imp: Imported, path: Path, source_name: str = "") -> Path | None:
+    """Write profile.toml from an import. The new file is loaded once before it replaces
+    anything, and the old one is kept as a dated backup. Returns the backup's path."""
+    from datetime import datetime
+
+    from offerhound.config import ConfigError, load_profile
+
+    new = path.with_name(".profile-new.toml")
+    new.write_text(render_profile(imp, source_name), encoding="utf-8")
+    try:
+        load_profile(new)
+    except ConfigError as e:
+        new.unlink(missing_ok=True)
+        raise ImportFailed(
+            f"the profile built from your resume didn't load ({e}). Your current profile wasn't changed."
+        ) from None
+    backup = None
+    if path.exists():
+        backup = path.with_name(f"profile.backup-{datetime.now():%Y%m%d-%H%M%S}.toml")
+        path.replace(backup)
+    new.replace(path)
+    return backup
 
 
 def render_profile(imp: Imported, source_name: str = "") -> str:

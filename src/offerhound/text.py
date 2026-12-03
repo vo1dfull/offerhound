@@ -6,6 +6,7 @@ Everything here is pure and dependency-free so it is trivially testable.
 from __future__ import annotations
 
 import html
+import json
 import re
 import unicodedata
 from html.parser import HTMLParser
@@ -77,6 +78,25 @@ def html_to_text(raw: str | None) -> str:
     except Exception:  # malformed HTML should never crash a fetch
         return clean_whitespace(re.sub(r"<[^>]+>", " ", raw))
     return clean_whitespace("".join(parser.parts))
+
+
+def toml_str(s: object) -> str:
+    """A TOML basic string. json.dumps escapes every control character TOML forbids except
+    DEL, which PDFs use for bullets often enough to matter."""
+    return json.dumps(str(s), ensure_ascii=False).replace("\x7f", "\\u007f")
+
+
+# Bullet glyphs that PDF and Word exports leave behind: DEL, symbol-font code points.
+_GLYPH_BULLET = re.compile(r"^[ \t]*[\x7f∙·][ \t]*", re.M)
+_INVISIBLE = re.compile(r"[\x00-\x08\x0b\x0e-\x1f\x7f-\x9f-​-‍⁠﻿]")
+
+
+def plain_chars(text: str) -> str:
+    """Make extracted document text safe to parse: odd bullets become "•", page breaks
+    become line breaks, and invisible characters go."""
+    text = text.replace("\x0c", "\n")
+    text = _GLYPH_BULLET.sub("• ", text)
+    return _INVISIBLE.sub("", text)
 
 
 def clean_whitespace(text: str) -> str:

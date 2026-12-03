@@ -12,6 +12,7 @@ The "no terminal" release.
 - Progress tab: which skills your matches keep asking for, split into missing, listed but never shown in a bullet, and shown. Counting only, no AI.
 - Resume import without AI understands Markdown resumes (headings, bold, links), finds the location on the contact line, picks up a project's tech line and handles "degree, school" in either order.
 - `offerhound dashboard` works before setup and shows the setup screen.
+- Fixed: resumes whose PDF stores bullets as an invisible control character (common in Word exports) produced a `profile.toml` that didn't load. Those bullets are read as bullets now, and an import is checked before it replaces your profile.
 - Fixed: `certifications` and `achievements` were written after `[skills]` in `profile.toml` (by the resume importer and in the example), which TOML reads as two skill groups. New files put them at the top, and older files are read correctly.
 
 ## 0.2.0

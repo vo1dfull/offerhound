@@ -152,6 +152,55 @@ def test_markdown_resume_without_ai():
     assert (edu["school"], edu["degree"]) == ("University of Toronto", "BSc Statistics")
 
 
+def test_pdf_bullet_glyphs_and_control_characters(tmp_path):
+    # what PDF exports leave in the text: DEL or symbol-font bullets, page breaks, icon glyphs
+    raw = (
+        "Sam Rivera\n sam@example.com | Toronto, Canada\n\n"
+        "Experience\n\nData Analyst, Northwind Logistics\nJun 2023 - Present\n"
+        "\x7f Built a Power BI dashboard used by 40 dispatchers\n"
+        " Wrote SQL views over the shipments database\x0c"
+        "Skills\n\nPython, SQL​, Power BI\n"
+    )
+    f = tmp_path / "resume.txt"
+    f.write_text(raw, encoding="utf-8")
+    from offerhound import resume_import
+
+    text = resume_import.extract_text(f)
+    assert not any(ord(c) < 32 and c not in "\n\t" or 0x7F <= ord(c) <= 0x9F for c in text)
+    imp = resume_import.heuristic(text)
+    assert imp.data["experience"][0]["bullets"] == [
+        "Built a Power BI dashboard used by 40 dispatchers",
+        "Wrote SQL views over the shipments database",
+    ]
+    assert "SQL" in imp.data["skills"]["core"]
+
+    out = tmp_path / "profile.toml"
+    out.write_text('[basics]\nfirst_name = "Old"\nlast_name = "Copy"\n', encoding="utf-8")
+    backup = resume_import.write_profile(imp, out, "resume.txt")
+    assert load_profile(out).basics.first_name == "Sam"
+    assert backup and "Old" in backup.read_text(encoding="utf-8")
+
+
+def test_toml_writers_escape_del():
+    from offerhound.text import toml_str
+
+    s = toml_str('a\x7fb "q" \\ \n')
+    assert "\x7f" not in s
+    assert tomllib.loads(f"x = {s}")["x"] == 'a\x7fb "q" \\ \n'
+
+
+def test_import_that_would_not_load_leaves_profile_alone(tmp_path, monkeypatch):
+    from offerhound import resume_import
+
+    out = tmp_path / "profile.toml"
+    out.write_text('[basics]\nfirst_name = "Old"\nlast_name = "Copy"\n', encoding="utf-8")
+    monkeypatch.setattr(resume_import, "render_profile", lambda imp, name="": "[basics\n")
+    with pytest.raises(resume_import.ImportFailed):
+        resume_import.write_profile(resume_import.heuristic(MD_RESUME), out)
+    assert 'first_name = "Old"' in out.read_text(encoding="utf-8")
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["profile.toml"]
+
+
 # --------------------------------------------------------------- fit check
 
 POSTING = {

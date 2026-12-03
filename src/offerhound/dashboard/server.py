@@ -617,7 +617,6 @@ def make_handler(app: App, token: str, port: int):  # noqa: ANN201, C901
 
 
 def _import(app: App, name: str, data: bytes) -> dict[str, Any]:
-    from datetime import datetime
 
     from offerhound import resume_import
 
@@ -633,13 +632,11 @@ def _import(app: App, name: str, data: bytes) -> dict[str, Any]:
             except ConfigError:
                 llm = None
         imp = resume_import.import_resume(tmp, llm if llm and llm.enabled else None)
+        resume_import.write_profile(imp, paths.profile, name)
     except resume_import.ImportFailed as e:
         raise ValueError(str(e)) from None
     finally:
         tmp.unlink(missing_ok=True)
-    if paths.profile.exists():
-        paths.profile.replace(paths.profile.with_name(f"profile.backup-{datetime.now():%Y%m%d-%H%M%S}.toml"))
-    paths.profile.write_text(resume_import.render_profile(imp, name), encoding="utf-8")
     app.reload()
     d = imp.data
     return {
