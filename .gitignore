@@ -33,3 +33,8 @@ Thumbs.db
 
 # Browser version, built by scripts/build_web.py
 website/app/
+
+# Shared AI relay (proxy/): local secrets and wrangler state
+proxy/.dev.vars
+proxy/.wrangler/
+proxy/node_modules/

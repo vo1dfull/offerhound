@@ -1,0 +1,31 @@
+# The shared AI relay (see README.md). The Gemini key is a secret, not a var:
+#   npx wrangler@4 secret put GEMINI_API_KEY
+name = "offerhound-ai"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGINS = "https://vo1dfull.github.io"
+# -latest names follow Google's current model; check the free limits for it in AI Studio
+MODEL = "gemini-flash-lite-latest"
+# requests per visitor per day (UTC)
+PER_DAY = "60"
+
+# requests per visitor per minute
+[[ratelimits]]
+name = "PER_MINUTE"
+namespace_id = "4101"
+simple = { limit = 8, period = 60 }
+
+[[durable_objects.bindings]]
+name = "ALLOWANCE"
+class_name = "Allowance"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Allowance"]
+
+# no request logs
+[observability]
+enabled = false
