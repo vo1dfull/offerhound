@@ -221,6 +221,7 @@ tests/              offline test suite, plus one real-browser form-fill test
 - `pipx install offerhound` from PyPI (the release workflow is ready)
 - Email inbox sync to spot rejections and interview invites
 - Interview prep notes per company
+- Bleh
 
 ## Contributing
 
