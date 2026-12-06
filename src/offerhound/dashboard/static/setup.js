@@ -395,7 +395,7 @@ function browserData() {
     });
   });
   return el("section", { class: "ed-sec" }, el("h3", { text: "Your data" }),
-    el("p", { class: "fine", text: "Everything is saved in this browser, for this site only. Nothing is kept on a server. Apart from loading Python from a public CDN, the only requests go to job boards and, if you turned it on, your AI provider (the free shared AI goes through a small relay to Google that doesn't log or store what you send)." }),
+    el("p", { class: "fine", text: "Everything is saved in this browser, for this site only. Nothing is kept on a server. Apart from loading Python from a public CDN, the only requests go to job boards and, if you turned it on, your AI provider." }),
     el("p", { class: "fine", text: "Clearing this site's data in your browser deletes it all, so download a backup now and then. A backup is the same folder the desktop app uses, so it also moves your data to another browser or to the app." }),
     el("div", { class: "d-actions" }, save, restore, wipe));
 }

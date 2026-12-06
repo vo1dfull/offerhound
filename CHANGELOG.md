@@ -5,7 +5,6 @@
 The "no terminal" release.
 
 - offerhound runs in the browser: [vo1dfull.github.io/offerhound/app/](https://vo1dfull.github.io/offerhound/app/). Same code, run by Pyodide in the page, with your files in the browser's storage. Settings has backup, restore and erase. Hunts read one board at a time there, job pages that block other sites can't be added by link, and there's no PDF output or form pre-fill.
-- Free shared AI in the browser version, so AI works without a key. A small Cloudflare Worker (`proxy/`) holds a Gemini key and gives each person a few requests a minute and 60 a day. Hunts don't use it, resume import stays local with it, and a key saved for another provider is never sent to it.
 - `offerhound app` opens offerhound in its own window (Edge or Chrome in app mode, with a separate profile in your offerhound folder). First run is a setup screen: what you want, AI, your resume, a check of the details. Closing the window stops it. `offerhound-app` does the same without a console window.
 - Profile and Settings screens. You can edit experience, projects, education, skills and form answers, re-import a resume, change your search and switch AI providers without opening a file. Saving reads the file back before keeping it; if it doesn't load, the previous one stays.
 - The AI key can be set from Settings. It goes to `.env`, and the app only shows its last four characters.

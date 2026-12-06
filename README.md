@@ -39,8 +39,6 @@ Everything runs on your side. No account, no tracking, nothing kept on a server.
 
 It's the same code as the installed version, running in the browser through [Pyodide](https://pyodide.org). Your profile, jobs and settings are saved in that browser for that site only, so download a backup from Settings now and then (a backup is the same folder the installed version uses). What only the installed version does: daily runs on a schedule, adding a job by link from sites that block other web pages (paste the description instead), PDF output (print the resume to PDF instead) and pre-filling application forms.
 
-AI works there without a key: pick **Free shared AI** and requests go through a small relay ([`proxy/`](proxy/)) that holds a Gemini key. Everyone gets a few requests a minute and about 60 a day, which covers fit checks and tailoring; hunts don't use it, and resume import stays in the browser with it. It's Google's free tier, so Google may use what's sent to improve its products. If that matters to you, use your own key instead.
-
 ## Install
 
 Python 3.11 or newer, on Windows, macOS or Linux.
@@ -123,7 +121,7 @@ offerhound will never:
 - **automate LinkedIn, Indeed, Naukri or Glassdoor.** Their terms ban it. Paste those links in and it still tailors your resume.
 - **solve CAPTCHAs** or tick consent boxes.
 - **answer sensitive questions** (gender, caste, religion, disability, veteran status...).
-- **send your data anywhere** except the job APIs and, if you turn it on, the AI provider you chose (for the free shared AI, through a relay that doesn't log or store it).
+- **send your data anywhere** except the job APIs and, if you turn it on, the AI provider you chose.
 
 ## Everyday commands
 
@@ -151,7 +149,7 @@ Without AI you still get explained keyword scoring and resumes built by reorderi
 - **rephrases bullets** to match the job's wording, and shows you every change next to your original, including the ones the fact-check threw out and why.
 - **reads each job like a recruiter** during a hunt and adds that to the score.
 
-The easiest way to turn it on is Settings → AI in the app: pick a provider, paste a key, press Save and test. Groq and Gemini have free tiers. In the browser version you can pick Free shared AI and skip the key.
+The easiest way to turn it on is Settings → AI in the app: pick a provider, paste a key, press Save and test. Groq and Gemini have free tiers.
 
 Separately, and without any AI, the Progress tab counts which skills your matches keep asking for and sorts them into: not in your profile at all, listed as a skill but never shown in a bullet, and shown. The middle group is usually the quickest fix.
 
@@ -214,7 +212,7 @@ src/offerhound/
   cli.py            the `offerhound` command
 scripts/demo.py     seeds a fake hunt for screenshots and poking around
 web/                the browser version's loader (Pyodide in a Web Worker)
-proxy/              the free shared AI: a Cloudflare Worker in front of Gemini
+proxy/              a Cloudflare Worker for a free shared AI option (not switched on yet)
 website/            landing page + guide (GitHub Pages)
 tests/              offline test suite, plus one real-browser form-fill test
 ```
