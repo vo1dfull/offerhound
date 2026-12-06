@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from offerhound import browser, filters, presets, resume_import
+from offerhound import browser, filters, presets, resume_import, settings
 from offerhound.cli import main
 from offerhound.companies import COMPANIES
-from offerhound.config import load_config, load_profile
+from offerhound.config import load_config, load_profile, resolve_home
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -292,6 +292,10 @@ def test_init_with_flags_and_resume(tmp_path, capsys):
     assert cfg.scoring.industry_bonus == 12
     assert load_profile(home / "profile.toml").basics.full_name == "Maya Rao"
     assert "profile.toml built from your resume: Maya Rao" in out
+    # the app's Settings screen starts from what init was told
+    picked = settings.load_choices(resolve_home(str(home)))
+    assert (picked.roles, picked.region) == (["software", "data"], "europe")
+    assert picked.cities == ["Berlin", "Munich"]
     # Re-running never clobbers the profile, and import-resume backs it up.
     assert main(["--home", str(home), "init", "--yes", "--force"]) == 0
     assert load_profile(home / "profile.toml").basics.full_name == "Maya Rao"

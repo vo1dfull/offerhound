@@ -16,7 +16,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from offerhound import __version__, presets, sources
+from offerhound import __version__, presets, settings, sources
 from offerhound.config import (
     ConfigError,
     Paths,
@@ -303,6 +303,7 @@ def cmd_init(ctx: Ctx, args: argparse.Namespace) -> int:
         warn(f"{ctx.paths.config.name} already exists, kept it (use --force to replace it)")
     else:
         ctx.paths.config.write_text(presets.render_config(choices), encoding="utf-8")
+        settings.remember_choices(ctx.paths, choices)
         created.append(ctx.paths.config.name)
     if not ctx.paths.env.exists():
         pkg = resources.files("offerhound") / "examples"

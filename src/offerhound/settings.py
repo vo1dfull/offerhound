@@ -249,6 +249,11 @@ def save_choices(paths: Paths, c: presets.Choices) -> None:
     if llm:
         text = _set_table_values(text, "llm", llm)
     paths.config.write_text(text, encoding="utf-8")
+    remember_choices(paths, c)
+
+
+def remember_choices(paths: Paths, c: presets.Choices) -> None:
+    """Settings shows these; they can't be read back out of offerhound.toml."""
     (paths.home / CHOICES_FILE).write_text(json.dumps(asdict(c), indent=2), encoding="utf-8")
 
 
