@@ -86,7 +86,7 @@ async function loadSummary() {
   };
   for (const [k, v] of Object.entries(counts)) {
     const n = $(`[data-count="${k}"]`);
-    if (n) n.textContent = v ? String(v) : "";
+    if (n) n.textContent = v ? v.toLocaleString("en-US") : "";
   }
   $("#meta").textContent = s.last_fetch ? `Last hunt ${ago(s.last_fetch)}` : "";
   if (state.min === "") $("#min").placeholder = String(s.min_score);
