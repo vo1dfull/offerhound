@@ -132,11 +132,18 @@ export async function busy(btn, label, fn) {
 export const ago = (iso) => {
   if (!iso) return "";
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (s < 3600) return `${Math.max(1, Math.round(s / 60))}m ago`;
-  if (s < 86400) return `${Math.round(s / 3600)}h ago`;
-  return `${Math.round(s / 86400)}d ago`;
+  const say = (n, unit) => `${n} ${unit}${n === 1 ? "" : "s"} ago`;
+  if (s < 3600) return say(Math.max(1, Math.round(s / 60)), "minute");
+  if (s < 86400) return say(Math.round(s / 3600), "hour");
+  return say(Math.round(s / 86400), "day");
 };
-export const heat = (s) => (s >= 75 ? "hot" : s >= 55 ? "warm" : "");
+// for the job list, where there's only room for "3d"
+export const age = (iso) => {
+  const d = Math.round((Date.now() - new Date(iso).getTime()) / 86400000);
+  return d < 1 ? "new" : `${d}d`;
+};
+export const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+export const heat = (s) => (s >= 75 ? "high" : s >= 55 ? "mid" : "");
 // "2026-10-20" -> "Oct 20" (parsed as a local date, not UTC midnight)
 export const weekOf = (d) => {
   const [y, m, day] = String(d).split("-").map(Number);

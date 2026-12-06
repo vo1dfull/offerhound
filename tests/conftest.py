@@ -203,3 +203,18 @@ class FakeLLM:
 @pytest.fixture
 def fake_llm():
     return FakeLLM
+
+
+@pytest.fixture(scope="session")
+def channel():
+    """A Chromium that Playwright can start here ("" is its own build). Skips the test if there's none."""
+    sync_api = pytest.importorskip("playwright.sync_api")
+    from offerhound import browser
+
+    try:
+        with sync_api.sync_playwright() as p:
+            b, channel = browser.launch(p, "", headless=True)
+            b.close()
+    except Exception:
+        pytest.skip("no launchable Chromium in this environment")
+    return channel

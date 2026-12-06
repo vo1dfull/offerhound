@@ -102,26 +102,7 @@ FORM = """<!doctype html><html><body>
 </form></body></html>"""
 
 
-def _browser_channel():
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        return None
-    from offerhound import browser
-
-    try:
-        with sync_playwright() as p:
-            b, channel = browser.launch(p, "", headless=True)
-            b.close()
-        return channel
-    except Exception:
-        return None
-
-
-def test_copilot_fills_a_real_form(tmp_path: Path, profile):
-    channel = _browser_channel()
-    if channel is None:
-        pytest.skip("no launchable Chromium in this environment")
+def test_copilot_fills_a_real_form(tmp_path: Path, profile, channel):
     form = tmp_path / "form.html"
     form.write_text(FORM, encoding="utf-8")
     resume = tmp_path / "resume.pdf"

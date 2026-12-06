@@ -151,7 +151,7 @@ Without AI you still get explained keyword scoring and resumes built by reorderi
 - **rephrases bullets** to match the job's wording, and shows you every change next to your original, including the ones the fact-check threw out and why.
 - **reads each job like a recruiter** during a hunt and adds that to the score.
 
-The easiest way to turn it on is Settings → AI in the app: pick a provider, paste a key, press Test. Groq and Gemini have free tiers. In the browser version you can pick Free shared AI and skip the key.
+The easiest way to turn it on is Settings → AI in the app: pick a provider, paste a key, press Save and test. Groq and Gemini have free tiers. In the browser version you can pick Free shared AI and skip the key.
 
 Separately, and without any AI, the Progress tab counts which skills your matches keep asking for and sorts them into: not in your profile at all, listed as a skill but never shown in a bullet, and shown. The middle group is usually the quickest fix.
 

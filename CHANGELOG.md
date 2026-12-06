@@ -15,6 +15,9 @@ The "no terminal" release.
 - Resume import without AI understands Markdown resumes (headings, bold, links), finds the location on the contact line, picks up a project's tech line and handles "degree, school" in either order.
 - `offerhound dashboard` works before setup and shows the setup screen.
 - Drafted application answers have a Copy button. Settings can remove a saved AI key.
+- The app got a clean-up. Each job has one orange button, which is whatever comes next for it: tailor, then apply. On a phone a job opens full screen and the back button returns to the list (it used to open below the list, out of sight). The list shows the score, company, place and age on two lines instead of a row of tags.
+- The profile page warns you before you leave with unsaved changes, and its Save button stays on screen.
+- Fixed: the weekly chart left out weeks with no applications, so gaps didn't show. Settings guessed your search after a terminal `offerhound init` instead of showing what you picked.
 - A job link that can't be read now says so instead of reporting an internal error.
 - Fixed: on Windows the app's server could reset the connection when it refused a request before reading it, so the page showed a network error instead of the reason.
 - Re-importing a resume on the Profile page shows what it found; the summary used to vanish when the page redrew.

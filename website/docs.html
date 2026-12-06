@@ -138,7 +138,7 @@ industry = true           # counts toward the industry bonus</code></pre>
 
       <h2 id="ai">Adding AI (optional)</h2>
       <p>Without AI, offerhound still works: keyword scoring with reasons, and resumes built by reordering your real bullets. With AI it also reads each job like a recruiter would ("this says fluent Japanese required") and rephrases bullets to match the job's language, fact-checked.</p>
-      <p>In the app, open Settings, pick a provider under AI, paste your key and press Test. The key is saved to <code>.env</code> in your offerhound folder and the app only ever shows its last four characters.</p>
+      <p>In the app, open Settings, pick a provider under AI, paste your key and press Save and test. The key is saved to <code>.env</code> in your offerhound folder and the app only ever shows its last four characters.</p>
       <p>With AI on, each job gets a <b>fit check</b>: the posting's real requirements, each marked met, partial or missing with the line from your profile that proves it. Anything the AI says you have but can't back with a line from your profile counts as missing, and requirements it made up are dropped. Tailored resumes come with a before/after list of every line the AI changed.</p>
       <p>From the terminal, put your key in <code>.env</code> as <code>OFFERHOUND_API_KEY=...</code> and AI turns on automatically. Pick a provider in <code>offerhound.toml</code>:</p>
       <table>

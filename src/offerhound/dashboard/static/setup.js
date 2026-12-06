@@ -2,6 +2,15 @@
 // the terminal version uses (offerhound.toml, profile.toml, .env).
 import { $, WEB, api, busy, download, el, erase, field, fileToBase64, input, lines, put, toast, todoInput, waitTask } from "./lib.js";
 
+// Edits on the profile page that haven't been saved yet.
+let unsaved = false;
+export function okToLeave() {
+  if (unsaved && !confirm("Leave without saving your profile?")) return false;
+  unsaved = false;
+  return true;
+}
+window.addEventListener("beforeunload", (e) => { if (unsaved) e.preventDefault(); });
+
 let optionsCache = null;
 export async function getOptions() {
   if (!optionsCache) optionsCache = await api("/api/options");
@@ -135,14 +144,14 @@ function aiForm(opt, ai) {
 
 // ------------------------------------------------------------------ resume
 // `last` is a result to show from the start: the profile page redraws itself after an upload.
-function resumeDrop(onDone, last) {
+function resumeDrop(onDone, last, main = true) {
   const status = el("div", { class: "drop-status", role: "status" });
   const show = (r) => put(status, el("b", { text: `Got it: ${r.roles} role${r.roles === 1 ? "" : "s"}, ${r.projects} project${r.projects === 1 ? "" : "s"}, ${r.bullets} bullet points, ${r.skills} skills.` }),
     r.used_llm ? " Read by AI, and every line checked against your file." : "",
     (r.notes || []).length ? el("ul", { class: "warn" }, r.notes.map((n) => el("li", { text: n }))) : null);
   if (last) show(last);
   const file = el("input", { type: "file", accept: ".pdf,.docx,.txt,.md,.json", class: "hidden" });
-  const pick = el("button", { type: "button", class: "btn primary", text: "Choose your resume" });
+  const pick = el("button", { type: "button", class: main ? "btn primary" : "btn", text: "Choose a file" });
   const zone = el("div", { class: "drop" },
     el("b", { text: "Drop your resume here" }),
     el("span", { text: `PDF, Word, text or Markdown. It stays ${WEB ? "in this browser" : "on this computer"}.` }),
@@ -157,6 +166,8 @@ function resumeDrop(onDone, last) {
       const { task } = await api("/api/resume", { method: "POST", body: { name: f.name, data: await fileToBase64(f) } });
       const r = await waitTask(task);
       show(r);
+      pick.className = "btn"; // done here, so the next step is the one to press
+      pick.textContent = "Use a different file";
       onDone(r);
     } catch (e) {
       put(status, el("span", { class: "bad", text: e.message }));
@@ -227,13 +238,13 @@ async function saveProfile(p) {
 
 function entryList(title, items, make, blank, addLabel) {
   const wrap = el("div", { class: "entries" });
+  const change = (fn) => () => { fn(); draw(); wrap.dispatchEvent(new Event("input", { bubbles: true })); };
   const draw = () => put(wrap, items.map((it, i) => el("div", { class: "entry" },
     make(it),
     el("div", { class: "entry-foot" }, el("button", {
-      type: "button", class: "btn quiet danger", text: "Remove",
-      onclick: () => { items.splice(i, 1); draw(); },
+      type: "button", class: "btn quiet danger", text: "Remove", onclick: change(() => items.splice(i, 1)),
     })))),
-  el("button", { type: "button", class: "btn", text: addLabel, onclick: () => { items.push(blank()); draw(); } }));
+  el("button", { type: "button", class: "btn", text: addLabel, onclick: change(() => items.push(blank())) }));
   draw();
   return el("section", { class: "ed-sec" }, el("h3", { text: title }), wrap);
 }
@@ -276,23 +287,26 @@ export async function renderProfile(root, onSaved, imported) {
   });
 
   const save = el("button", { class: "btn primary", text: "Save profile" });
+  const state = el("span", { class: "fine", role: "status" });
+  const mark = (on) => { unsaved = on; state.textContent = on ? "Unsaved changes" : ""; };
+  mark(false);
   save.addEventListener("click", () => busy(save, "Saving...", async () => {
     try {
       const r = await saveProfile(p);
+      mark(false);
       toast(r.todos.length ? `Saved. ${r.todos.length} field(s) still say TODO.` : "Profile saved");
       if (onSaved) onSaved();
     } catch (e) { toast(e.message, true); }
   }));
 
-  put(root,
+  put(root, el("div", { oninput: (e) => { if (e.target.type !== "file") mark(true); } },
     el("div", { class: "page-head" },
-      el("div", {}, el("h2", { text: "Your profile" }),
-        el("p", { text: "The only thing the AI may use about you. It can pick and rephrase lines from here, never add new ones." })),
-      el("div", { class: "page-actions" }, save)),
-    todos.length ? el("div", { class: "banner" }, el("b", { text: `${todos.length} field(s) still need you.` }), el("p", { text: "They're empty below with an example in grey. Fill in what applies and leave the rest blank." })) : null,
+      el("h2", { text: "Your profile" }),
+      el("p", { text: "The only thing the AI may use about you. It can pick and rephrase lines from here, never add new ones." }),
+      todos.length ? el("p", { text: `${todos.length} field${todos.length > 1 ? "s are" : " is"} still empty. Fill in what applies and leave the rest blank.` }) : null),
     el("section", { class: "ed-sec" }, el("h3", { text: "Start from your resume" }),
       el("p", { class: "fine", text: "Uploading replaces what's below. The current profile is kept as a backup file." }),
-      resumeDrop((r) => renderProfile(root, onSaved, r), imported)),
+      resumeDrop((r) => renderProfile(root, onSaved, r), imported, false)),
     el("section", { class: "ed-sec" }, el("h3", { text: "About you" }), basicsBlock(p)),
     exp, prj, edu,
     el("section", { class: "ed-sec" }, el("h3", { text: "Skills" }),
@@ -302,8 +316,7 @@ export async function renderProfile(root, onSaved, imported) {
     el("section", { class: "ed-sec" }, el("h3", { text: "Answers for application forms" }),
       el("p", { class: "fine", text: "Used to pre-fill forms. Questions about gender, religion, disability and the like are never filled in." }),
       answersBlock(p)),
-    el("div", { class: "page-foot" }, save.cloneNode(true)));
-  $(".page-foot .btn", root).addEventListener("click", () => save.click());
+    el("div", { class: "savebar" }, state, save)));
 }
 
 // ---------------------------------------------------------------- settings
@@ -319,12 +332,10 @@ export async function renderSettings(root, onSaved) {
       if (onSaved) onSaved();
     } catch (e) { toast(e.message, true); }
   }));
-  const saveAi = el("button", { class: "btn primary", text: "Save" });
-  const testAi = el("button", { class: "btn", text: "Test it" });
-  saveAi.addEventListener("click", () => busy(saveAi, "Saving...", async () => {
+  const saveAi = el("button", { class: "btn primary", text: "Save and test" });
+  saveAi.addEventListener("click", () => busy(saveAi, "Testing...", async () => {
     try { await ai.save(); toast("AI settings saved"); await ai.test(); if (onSaved) onSaved(); } catch (e) { toast(e.message, true); }
   }));
-  testAi.addEventListener("click", () => busy(testAi, "Testing...", () => ai.test().catch((e) => toast(e.message, true))));
   const quit = el("button", { class: "btn danger", text: "Quit offerhound" });
   quit.addEventListener("click", async () => {
     await api("/api/quit", { method: "POST", body: {} }).catch(() => {});
@@ -332,13 +343,13 @@ export async function renderSettings(root, onSaved) {
     window.close();
   });
   put(root,
-    el("div", { class: "page-head" }, el("div", {}, el("h2", { text: "Settings" }))),
+    el("div", { class: "page-head" }, el("h2", { text: "Settings" })),
     el("section", { class: "ed-sec" }, el("h3", { text: "What you're looking for" }),
       el("p", { class: "fine", text: "Saving rebuilds your search: the roles and keywords, the location rules and a fresh list of company job boards that fit." }),
       hunt.node, el("div", { class: "d-actions" }, saveHunt)),
     el("section", { class: "ed-sec" }, el("h3", { text: "AI" }),
       el("p", { class: "fine", text: "Optional. With AI on, offerhound checks each job's requirements against your profile, rewrites resume lines in the job's words and drafts answers. Everything it writes is fact-checked against your profile." }),
-      ai.node, el("div", { class: "d-actions" }, saveAi, testAi)),
+      ai.node, el("div", { class: "d-actions" }, saveAi)),
     WEB ? browserData() : el("section", { class: "ed-sec" }, el("h3", { text: "Your files" }),
       el("p", { class: "fine" }, "Everything lives in ", el("code", { text: s.home }), ". The folder is yours: plain text files plus a small database, nothing uploaded anywhere."),
       el("div", { class: "d-actions" }, quit)));
@@ -399,7 +410,7 @@ export async function openSetup(root, state, onFinish) {
   let profile = null;
 
   const progress = () => el("ol", { class: "steps" }, STEPS.map((name, i) =>
-    el("li", { class: i === step ? "now" : i < step ? "done" : "", text: name })));
+    el("li", { class: i === step ? "now" : i < step ? "done" : "", "aria-current": i === step ? "step" : null, text: name })));
   const nav = (...buttons) => el("div", { class: "wiz-nav" }, step > 0 && step < 4 ? el("button", { class: "btn quiet", text: "Back", onclick: () => go(step - 1) }) : el("span"), el("div", { class: "wiz-right" }, buttons));
   const go = (n) => { step = n; draw().catch((e) => toast(e.message, true)); };
 
@@ -468,7 +479,8 @@ export async function openSetup(root, state, onFinish) {
         el("p", { class: "lede", text: "The first hunt reads a few thousand postings from the boards picked for you and keeps the ones that fit. It takes a minute or two." }),
         el("div", { class: "wiz-done" }, go1, el("button", { class: "btn quiet", text: "Not now", onclick: () => onFinish(false) }))];
     }
-    put(root, el("div", { class: "wizard" }, el("div", { class: "wiz-brand" }, el("b", { text: "offerhound" }), progress()), el("div", { class: "card" }, body)));
+    window.scrollTo(0, 0);
+    put(root, el("div", { class: "wizard" }, el("div", { class: "wiz-brand" }, $(".brand .mark").cloneNode(true), el("b", { text: "offerhound" })), progress(), el("div", { class: "card" }, body)));
   }
   await draw();
 }
