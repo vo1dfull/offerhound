@@ -13,6 +13,7 @@ from offerhound import app as desktop
 from offerhound import settings
 from offerhound.config import Paths, load_profile
 from offerhound.dashboard.server import App, start_background
+from offerhound.llm import LLM, LLMError
 
 RESUME = b"""# Sam Rivera
 
@@ -195,3 +196,32 @@ def test_window_command():
 def test_find_browser_returns_a_real_file_or_nothing():
     b = desktop.find_browser()
     assert b == "" or Path(b).is_file()
+
+
+def test_a_resume_is_read_without_ai_first(fresh, monkeypatch):
+    paths, a, call = fresh
+    call("POST", "/api/setup", {"choices": {"roles": ["data"], "region": "canada"}})
+    s, _ = call("PUT", "/api/settings/ai", {"provider": "groq", "api_key": "gsk-test-key-for-the-test-0000"})
+    assert s == 200
+    asked = []
+
+    def answer(self, system, user, max_tokens=1500):
+        asked.append(user)
+        raise LLMError("The AI gave no answer within 60 seconds.")
+
+    monkeypatch.setattr(LLM, "complete", answer)
+    cv = {"name": "cv.md", "data": base64.b64encode(RESUME).decode()}
+    t = call.wait(call("POST", "/api/resume", cv)[1]["task"])
+    assert t["status"] == "done" and t["result"]["can_ai"] and not t["result"]["used_llm"]
+    assert not asked
+
+    # the AI is a separate step, and one that fails leaves the first reading alone
+    before = paths.profile.read_bytes()
+    t = call.wait(call("POST", "/api/resume", {**cv, "ai": True})[1]["task"])
+    assert t["status"] == "error" and "no answer within 60 seconds" in t["error"]
+    assert asked and paths.profile.read_bytes() == before
+
+    monkeypatch.setattr(LLM, "complete", lambda *a, **k: "sorry, no")
+    t = call.wait(call("POST", "/api/resume", {**cv, "ai": True})[1]["task"])
+    assert t["status"] == "error" and "couldn't be used" in t["error"]
+    assert paths.profile.read_bytes() == before

@@ -1,6 +1,6 @@
 // Setup, profile and settings screens. Everything here writes the same plain files
 // the terminal version uses (offerhound.toml, profile.toml, .env).
-import { $, WEB, api, busy, download, el, erase, field, fileToBase64, input, lines, put, toast, todoInput, waitTask } from "./lib.js";
+import { $, WEB, api, busy, download, el, erase, field, fileToBase64, input, lines, pdfReader, put, toast, todoInput, waitTask } from "./lib.js";
 
 // Edits on the profile page that haven't been saved yet.
 let unsaved = false;
@@ -144,38 +144,62 @@ function aiForm(opt, ai) {
 
 // ------------------------------------------------------------------ resume
 // `last` is a result to show from the start: the profile page redraws itself after an upload.
-function resumeDrop(onDone, last, main = true) {
+// onBusy(true/false) wraps every read.
+let lastResume = null; // kept for "Read it again with AI"
+function resumeDrop(onDone, { last, main = true, onBusy = () => {} } = {}) {
   const status = el("div", { class: "drop-status", role: "status" });
   const show = (r) => put(status, el("b", { text: `Got it: ${r.roles} role${r.roles === 1 ? "" : "s"}, ${r.projects} project${r.projects === 1 ? "" : "s"}, ${r.bullets} bullet points, ${r.skills} skills.` }),
     r.used_llm ? " Read by AI, and every line checked against your file." : "",
-    (r.notes || []).length ? el("ul", { class: "warn" }, r.notes.map((n) => el("li", { text: n }))) : null);
-  if (last) show(last);
+    (r.notes || []).length ? el("ul", { class: "warn" }, r.notes.map((n) => el("li", { text: n }))) : null,
+    r.can_ai && !r.used_llm && lastResume ? el("div", { class: "again" },
+      el("button", { type: "button", class: "btn", text: "Read it again with AI", onclick: () => upload(lastResume, true) }),
+      el("span", { class: "fine", text: "Better at telling job titles from company names. Sends the text of your resume to your AI provider." })) : null);
   const file = el("input", { type: "file", accept: ".pdf,.docx,.txt,.md,.json", class: "hidden" });
   const pick = el("button", { type: "button", class: main ? "btn primary" : "btn", text: "Choose a file" });
   const zone = el("div", { class: "drop" },
     el("b", { text: "Drop your resume here" }),
     el("span", { text: `PDF, Word, text or Markdown. It stays ${WEB ? "in this browser" : "on this computer"}.` }),
     pick, file, status);
-  const upload = async (f) => {
+  const upload = async (f, ai = false) => {
     if (!f) return;
     if (f.size > 12 * 1024 * 1024) { toast("That file is over 12 MB. Try a smaller export.", true); return; }
     pick.disabled = true;
+    onBusy(true);
     zone.classList.add("working");
-    put(status, `Reading ${f.name}...`);
+    const before = [...status.children].filter((n) => !n.classList.contains("bad"));
+    const clock = el("span", { "aria-hidden": "true" });
+    put(status, ai ? "The AI is reading your resume. This can take a minute." : `Reading ${f.name}...`, clock);
+    const start = Date.now();
+    const tick = setInterval(() => {
+      const s = Math.round((Date.now() - start) / 1000);
+      if (s >= 3) clock.textContent = ` ${s}s`;
+    }, 1000);
     try {
-      const { task } = await api("/api/resume", { method: "POST", body: { name: f.name, data: await fileToBase64(f) } });
+      if (/\.pdf$/i.test(f.name)) {
+        const slow = setTimeout(() => put(status, "Downloading the PDF reader. Your connection looks slow.", clock), 5000);
+        await pdfReader().finally(() => clearTimeout(slow));
+        if (!zone.isConnected) return; // they moved on
+        put(status, ai ? "The AI is reading your resume. This can take a minute." : `Reading ${f.name}...`, clock);
+      }
+      const { task } = await api("/api/resume", { method: "POST", body: { name: f.name, data: await fileToBase64(f), ai } });
       const r = await waitTask(task);
+      lastResume = f;
       show(r);
       pick.className = "btn"; // done here, so the next step is the one to press
       pick.textContent = "Use a different file";
       onDone(r);
     } catch (e) {
-      put(status, el("span", { class: "bad", text: e.message }));
+      // an AI that failed leaves the first reading in place
+      put(status, el("p", { class: "bad", text: e.message }), ai ? before : null);
     } finally {
+      clearInterval(tick);
+      onBusy(false);
       pick.disabled = false;
+      file.value = ""; // so picking the same file again counts as a change
       zone.classList.remove("working");
     }
   };
+  if (last) show(last);
   pick.addEventListener("click", () => file.click());
   file.addEventListener("change", () => upload(file.files[0]));
   zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("over"); });
@@ -306,7 +330,7 @@ export async function renderProfile(root, onSaved, imported) {
       todos.length ? el("p", { text: `${todos.length} field${todos.length > 1 ? "s are" : " is"} still empty. Fill in what applies and leave the rest blank.` }) : null),
     el("section", { class: "ed-sec" }, el("h3", { text: "Start from your resume" }),
       el("p", { class: "fine", text: "Uploading replaces what's below. The current profile is kept as a backup file." }),
-      resumeDrop((r) => renderProfile(root, onSaved, r), imported, false)),
+      resumeDrop((r) => renderProfile(root, onSaved, r), { last: imported, main: false })),
     el("section", { class: "ed-sec" }, el("h3", { text: "About you" }), basicsBlock(p)),
     exp, prj, edu,
     el("section", { class: "ed-sec" }, el("h3", { text: "Skills" }),
@@ -452,7 +476,7 @@ export async function openSetup(root, state, onFinish) {
       next.addEventListener("click", () => go(3));
       body = [el("h2", { text: "Add your resume" }),
         el("p", { class: "lede", text: "offerhound builds your profile from it. Anything it can't find stays blank for you to fill in, never guessed." }),
-        resumeDrop(() => { state.profile_is_example = false; next.disabled = false; }),
+        resumeDrop(() => { state.profile_is_example = false; }, { onBusy: (on) => { next.disabled = on || state.profile_is_example; } }),
         nav(el("button", { class: "btn quiet", text: "I'll type it in", onclick: () => go(3) }), next)];
     } else if (step === 3) {
       profile = (await api("/api/profile")).profile;

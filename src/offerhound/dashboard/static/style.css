@@ -283,6 +283,7 @@ kbd {
 .drop-status b { font: inherit; font-weight: 600; }
 .drop-status ul { text-align: left; padding-left: 20px; }
 .drop-status:empty { display: none; }
+.drop-status .again { display: grid; justify-items: center; gap: 8px; margin-top: 8px; }
 
 .figures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
 .fig b { display: block; font: 600 44px/1 var(--display); font-stretch: 75%; }

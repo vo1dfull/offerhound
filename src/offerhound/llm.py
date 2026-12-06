@@ -39,7 +39,7 @@ class LLM:
 
     @property
     def is_local(self) -> bool:
-        return any(h in (self.cfg.base_url or "") for h in ("localhost", "127.0.0.1", "0.0.0.0"))  # noqa: S104
+        return _is_local(self.cfg)
 
     @property
     def is_shared(self) -> bool:
@@ -81,6 +81,12 @@ class LLM:
             return extract_json(repair)
 
     # ------------------------------------------------------------------ wire
+    def _timeout(self) -> int:
+        # in the browser everything waits for this call. A model on your own computer may need to load first.
+        if http.IN_BROWSER and not self.is_local:
+            return min(self.cfg.timeout_seconds, 60)
+        return self.cfg.timeout_seconds
+
     def _openai(self, system: str, user: str, max_tokens: int) -> str:
         url = self.cfg.base_url.rstrip("/") + "/chat/completions"
         headers = {}
@@ -96,9 +102,7 @@ class LLM:
         }
         # the relay's 429s mean "your share is used up", which a retry only makes worse
         retries = 0 if self.is_shared else 2
-        data = http.post_json(
-            url, payload, headers=headers, timeout=self.cfg.timeout_seconds, retries=retries
-        )
+        data = http.post_json(url, payload, headers=headers, timeout=self._timeout(), retries=retries)
         try:
             return data["choices"][0]["message"]["content"] or ""
         except (KeyError, IndexError, TypeError):
@@ -123,7 +127,7 @@ class LLM:
             # Anthropic refuses calls from a web page unless the page says it means it
             headers["anthropic-dangerous-direct-browser-access"] = "true"
         data = http.post_json(
-            f"{base}/v1/messages", payload, headers=headers, timeout=self.cfg.timeout_seconds, retries=2
+            f"{base}/v1/messages", payload, headers=headers, timeout=self._timeout(), retries=2
         )
         try:
             return "".join(b.get("text", "") for b in data["content"] if b.get("type") == "text")
@@ -131,7 +135,13 @@ class LLM:
             raise LLMError(f"Unexpected response from Anthropic: {str(data)[:300]}") from None
 
 
+def _is_local(cfg: LLMConfig) -> bool:
+    return any(h in (cfg.base_url or "") for h in ("localhost", "127.0.0.1", "0.0.0.0"))  # noqa: S104
+
+
 def _friendly(e: http.HttpError, cfg: LLMConfig) -> str:
+    if isinstance(e, http.TooSlow):
+        return f"The AI gave {e.detail}. Try again in a bit, or pick a faster model in Settings."
     where = "in Settings" if http.IN_BROWSER else f"in Settings, or {cfg.api_key_env} in your .env file"
     if e.status in (401, 403):
         return f"The AI provider rejected your API key. Check it {where}."
@@ -141,7 +151,7 @@ def _friendly(e: http.HttpError, cfg: LLMConfig) -> str:
         return "The AI provider's rate limit was hit. Wait a bit, or lower llm.max_scores_per_run."
     if e.status is None:
         host = cfg.base_url or "the AI provider"
-        if "localhost" in host or "127.0.0.1" in host:
+        if _is_local(cfg):
             hint = "Is Ollama or LM Studio running?"
             if http.IN_BROWSER:
                 hint += " It also has to allow requests from this website."

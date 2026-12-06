@@ -49,6 +49,10 @@ class NotFound(HttpError):
     pass
 
 
+class TooSlow(HttpError):
+    """Nothing came back within the time limit."""
+
+
 _host_lock = threading.Lock()
 _host_next_slot: dict[str, float] = {}
 MIN_INTERVAL_PER_HOST = 0.35  # seconds
@@ -116,13 +120,16 @@ def _browser_send(
     for k, v in headers.items():
         if k.lower() not in _BROWSER_OWNED:
             xhr.setRequestHeader(k, v)
+    began = time.monotonic()
     try:
         xhr.send(to_js(data) if data is not None else None)
         status = xhr.status
     except Exception:
         status = 0
     if not status:
-        # CORS refusals, timeouts and being offline all look the same from inside a page
+        if time.monotonic() - began >= timeout - 0.5:
+            raise TooSlow(url, None, f"no answer within {timeout:.0f} seconds")
+        # CORS refusals and being offline look the same from inside a page
         raise HttpError(
             url,
             None,
@@ -162,6 +169,9 @@ def request(
         try:
             status, body, header = send(url, method, data, hdrs, timeout)
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            if method == "POST" and isinstance(getattr(e, "reason", e), TimeoutError):
+                # POSTs are AI calls: asking again means waiting just as long again
+                raise TooSlow(url, None, f"no answer within {timeout:.0f} seconds") from None
             if attempt > retries:
                 raise HttpError(url, None, str(getattr(e, "reason", e))) from None
             wait = _backoff(attempt)

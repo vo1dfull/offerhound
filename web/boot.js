@@ -83,6 +83,7 @@ const transport = {
     return send({ method, path, body: body === undefined ? "" : JSON.stringify(body) });
   },
   erase: () => send({ erase: true }),
+  pdfReader: () => send({ pdfReader: true }),
   onLog(fn) {
     listeners.add(fn);
     return () => listeners.delete(fn);

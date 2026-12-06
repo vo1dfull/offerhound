@@ -73,6 +73,13 @@ export const onTaskLog = (fn) => (WEB ? WORKER.onLog(fn) : () => {});
 
 export const erase = () => WORKER.erase();
 
+// The browser version downloads what it needs to read a PDF; the desktop one has it already.
+export async function pdfReader() {
+  if (!WEB) return;
+  const r = await WORKER.pdfReader();
+  if (r.status >= 400) throw new Error(r.data.error);
+}
+
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 
 export function download(name, b64, type = "application/octet-stream") {

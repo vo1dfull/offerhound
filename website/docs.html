@@ -107,6 +107,7 @@ offerhound dashboard   # opens your matches in the browser</code></pre>
       <p>If you gave <code>init</code> a resume, your profile is already filled in. To redo it later:</p>
 <pre><code>offerhound import-resume cv.pdf</code></pre>
       <p>It reads PDF, DOCX, TXT, Markdown and <a href="https://jsonresume.org">JSON Resume</a> files. Your old profile is saved next to it as <code>profile.backup-&lt;date&gt;.toml</code> first. With an AI key set, the AI does the reading, and its output goes through the same fact-check as everything else: any line, number or name it can't find in your resume gets dropped, and you're told how many. Add <code>--no-ai</code> to use the built-in parser only.</p>
+      <p>In the app, a resume is always read without AI first, on your machine. If AI is on, a <b>Read it again with AI</b> button shows up under the result.</p>
       <p>Either way, give it a read. <code>offerhound edit profile</code> opens it in your editor.</p>
       <h3>Making it good</h3>
       <ul>

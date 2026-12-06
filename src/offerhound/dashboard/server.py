@@ -538,6 +538,8 @@ class Api:
             llm = LLM(load_config(paths.config).llm)
             if not llm.configured:
                 return {"ok": False, "error": "AI is turned off."}
+            if not llm.is_local:
+                llm.cfg.timeout_seconds = min(llm.cfg.timeout_seconds, 30)  # someone is watching this one
             try:
                 reply = llm.complete("You are a connection test.", "Reply with just the word: ready", 400)
             except LLMError as e:
@@ -567,7 +569,10 @@ class Api:
             data = _b64(b.get("data"), "couldn't read the uploaded file")
             if not data:
                 raise ValueError("the file is empty")
-            return {"task": app.tasks.start("resume", lambda log: _import(app, name, data), key="__resume__")}
+            ai = b.get("ai") is True
+            return {
+                "task": app.tasks.start("resume", lambda log: _import(app, name, data, ai), key="__resume__")
+            }
 
         raise KeyError(path)
 
@@ -764,8 +769,9 @@ def make_handler(app: App, token: str, port: int):  # noqa: ANN201
     return Handler
 
 
-def _import(app: App, name: str, data: bytes) -> dict[str, Any]:
-
+def _import(app: App, name: str, data: bytes, ai: bool = False) -> dict[str, Any]:
+    """Build the profile from a resume. Instant and local unless `ai` is set; if the AI
+    can't do it, the profile stays as it was."""
     from offerhound import resume_import
 
     paths = app.paths
@@ -780,8 +786,18 @@ def _import(app: App, name: str, data: bytes) -> dict[str, Any]:
             except ConfigError:
                 llm = None
         # the shared AI is Google's free tier: a resume (with your email and phone) isn't sent there
-        use = llm is not None and llm.enabled and not llm.is_shared
-        imp = resume_import.import_resume(tmp, llm if use else None)
+        can_ai = llm is not None and llm.enabled and not llm.is_shared and not name.lower().endswith(".json")
+        if ai and not can_ai:
+            raise ValueError("Turn on AI in Settings first.")
+        if ai:
+            try:
+                imp = resume_import.with_llm(resume_import.extract_text(tmp), llm)
+            except LLMError as e:
+                raise ValueError(f"{e} The first reading is still there.") from None
+            except (resume_import.ImportFailed, ValueError):
+                raise ValueError("The AI's answer couldn't be used, so the first reading stays.") from None
+        else:
+            imp = resume_import.import_resume(tmp)
         resume_import.write_profile(imp, paths.profile, name)
     except resume_import.ImportFailed as e:
         raise ValueError(str(e)) from None
@@ -791,6 +807,7 @@ def _import(app: App, name: str, data: bytes) -> dict[str, Any]:
     d = imp.data
     return {
         "used_llm": imp.used_llm,
+        "can_ai": can_ai,
         "notes": imp.notes,
         "roles": len(d["experience"]),
         "projects": len(d["projects"]),

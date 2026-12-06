@@ -129,6 +129,29 @@ def test_llm_friendly_errors(cfg, monkeypatch):
         LLM(cfg.llm).complete("s", "u")
 
 
+def test_an_ai_that_never_answers_is_asked_once(cfg, monkeypatch):
+    from offerhound import http
+    from offerhound.llm import LLMError
+
+    waits = []
+
+    def silent(url, method, data, headers, timeout):
+        waits.append(timeout)
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(http, "_send", silent)
+    monkeypatch.setattr(http, "_browser_send", silent)
+    monkeypatch.setenv("OFFERHOUND_API_KEY", "k")
+    cfg.llm.provider, cfg.llm.base_url, cfg.llm.model = "openai_compatible", "https://x.test/v1", "m"
+    with pytest.raises(LLMError, match="no answer within 120 seconds"):
+        LLM(cfg.llm).complete("s", "u")
+    # in the browser everything else waits for it, so it gets less time
+    monkeypatch.setattr(http, "IN_BROWSER", True)
+    with pytest.raises(LLMError, match="no answer within 60 seconds"):
+        LLM(cfg.llm).complete("s", "u")
+    assert waits == [120, 60]
+
+
 @pytest.mark.parametrize(
     "text",
     [

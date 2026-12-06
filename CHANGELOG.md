@@ -18,6 +18,9 @@ The "no terminal" release.
 - Simpler website: it opens with the app itself, the 8,188 to 22 count plays once instead of holding the page while you scroll, and the install section has two choices, browser or computer.
 - The profile page warns you before you leave with unsaved changes, and its Save button stays on screen.
 - Fixed: the weekly chart left out weeks with no applications, so gaps didn't show. Settings guessed your search after a terminal `offerhound init` instead of showing what you picked.
+- Fixed: adding a PDF resume could sit on "Reading..." for good in the browser version. If the download of the PDF reader stalled there was no time limit, and if it failed once it stayed broken until a reload. It's fetched ahead of time now, gives up after a while and can be retried.
+- The parser that reads resumes without AI joins lines that the page cut in two. It used to turn the second half of a bullet into a new job. Projects listed as "Name - what it is" become separate projects with their links.
+- A resume is read without AI first, which takes a second, and nothing is sent anywhere. With AI on there's a button to read it again with AI. Before, it went straight to the AI and you waited up to two minutes with nothing on screen.
 - When an AI provider rejects the key or can't be reached, the message says what to check instead of showing the raw network error.
 - A job link that can't be read now says so instead of reporting an internal error.
 - Fixed: on Windows the app's server could reset the connection when it refused a request before reading it, so the page showed a network error instead of the reason.
