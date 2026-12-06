@@ -16,6 +16,7 @@ The "no terminal" release.
 - `offerhound dashboard` works before setup and shows the setup screen.
 - Drafted application answers have a Copy button. Settings can remove a saved AI key.
 - The app got a clean-up. Each job has one orange button, which is whatever comes next for it: tailor, then apply. On a phone a job opens full screen and the back button returns to the list (it used to open below the list, out of sight). The list shows the score, company, place and age on two lines instead of a row of tags.
+- Simpler website: it opens with the app itself, the 8,188 to 22 count plays once instead of holding the page while you scroll, and the install section has two choices, browser or computer.
 - The profile page warns you before you leave with unsaved changes, and its Save button stays on screen.
 - Fixed: the weekly chart left out weeks with no applications, so gaps didn't show. Settings guessed your search after a terminal `offerhound init` instead of showing what you picked.
 - A job link that can't be read now says so instead of reporting an internal error.
