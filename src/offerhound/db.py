@@ -468,7 +468,7 @@ class DB:
             "interview_rate": round(100 * (counts["interviewing"] + counts["offer"]) / applied)
             if applied
             else None,
-            "weekly_applied": list(reversed(weekly)),
+            "weekly_applied": _every_week(weekly),
         }
 
     def follow_ups(self, after_days: int) -> list[dict[str, Any]]:
@@ -489,6 +489,17 @@ class DB:
         for job_id in ids:
             self.set_status(job_id, "ghosted", f"no update for {after_days} days")
         return len(ids)
+
+
+def _every_week(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The last 12 weeks up to this one, from your first application on. Quiet weeks count as 0."""
+    if not rows:
+        return []
+    n = {r["week"]: r["n"] for r in rows}
+    today = datetime.now(UTC).date()
+    monday = today - timedelta(days=today.weekday())
+    weeks = [(monday - timedelta(weeks=i)).isoformat() for i in range(11, -1, -1)]
+    return [{"week": w, "n": n.get(w, 0)} for w in weeks if w >= min(n)]
 
 
 def _b(v: bool | None) -> int | None:

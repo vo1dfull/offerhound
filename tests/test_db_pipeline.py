@@ -74,6 +74,22 @@ def test_status_events_stats_followups(db):
     assert db.auto_ghost(5) == 1 and db.get(a)["status"] == "ghosted"
 
 
+def test_weekly_chart_keeps_the_quiet_weeks(db):
+    assert db.stats()["weekly_applied"] == []
+    db.upsert_jobs([mk(sid="1"), mk(sid="2", title="Growth Intern")])
+    now = datetime.now(UTC)
+    for sid, weeks_ago in (("1", 4), ("2", 1)):
+        job = mk(sid=sid).id
+        db.set_status(job, "applied")
+        with db.tx() as c:
+            when = (now - timedelta(weeks=weeks_ago)).isoformat()
+            c.execute("UPDATE jobs SET applied_at = ? WHERE id = ?", (when, job))
+    weekly = db.stats()["weekly_applied"]
+    assert [w["n"] for w in weekly] == [1, 0, 0, 1, 0]
+    monday = now.date() - timedelta(days=now.weekday())
+    assert weekly[-1]["week"] == monday.isoformat()
+
+
 def test_find_by_prefix_and_update_whitelist(db):
     db.upsert_jobs([mk(sid="1")])
     jid = mk(sid="1").id
