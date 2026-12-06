@@ -69,6 +69,19 @@ def _docx_text(path: Path) -> str:
     return "\n".join(lines)
 
 
+def _split_name(text: str, runs: list[tuple[float, str]]) -> str:
+    """pypdf can glue the name to the line under it ("Sam RiveraData analyst") when the
+    two sit close together. The name is the biggest text on the page, so cut after that."""
+    if not runs:
+        return text
+    biggest = max(size for size, _ in runs)
+    name = " ".join(t for size, t in runs if size > biggest * 0.98)
+    end = text.find(name) + len(name)
+    if 3 <= len(name) <= 60 and name in text and not text[end : end + 1].isspace():
+        text = f"{text[:end]}\n{text[end:]}".rstrip("\n")
+    return text
+
+
 def _pdf_text(path: Path) -> str:
     try:
         from pypdf import PdfReader  # type: ignore[import-not-found]
@@ -77,7 +90,17 @@ def _pdf_text(path: Path) -> str:
     if PdfReader is not None:
         try:
             reader = PdfReader(str(path))
-            return "\n".join((page.extract_text() or "") for page in reader.pages[:12])
+            runs: list[tuple[float, str]] = []  # (size on the page, text) for page one
+
+            def note(text: str, cm: Any, tm: Any, font: Any, size: float) -> None:
+                if text.strip():
+                    runs.append((abs(size * tm[3] * cm[3]), text.strip()))
+
+            pages = [
+                page.extract_text(visitor_text=None if i else note) or ""
+                for i, page in enumerate(reader.pages[:12])
+            ]
+            return _split_name("\n".join(pages), runs)
         except Exception as e:  # pypdf raises many error types on odd files
             raise ImportFailed(f"couldn't read {path.name}: {e}") from None
     exe = shutil.which("pdftotext")
@@ -376,6 +399,15 @@ _SECTIONS = {
         "honours",
         "awards & achievements",
         "accomplishments",
+        "key achievements",
+        "selected achievements",
+        "impact",
+        "key impact",
+        "selected impact",
+        "results",
+        "key results",
+        "selected results",
+        "highlights",
         "extracurricular",
         "extracurriculars",
         "leadership",
@@ -403,6 +435,68 @@ def _looks_like_title(part: str) -> bool:
     return any(re.search(rf"\b{re.escape(w)}\b", fold(part)) for w in _ROLE_WORDS)
 
 
+_LABEL = re.compile(r"[A-Za-z][\w &/+-]{1,38}:\s")
+_FIGURE = re.compile(r"[~+$₹€£]?\d[\d,.]*[+%kKmM]?(?:\s|$)")
+_NAMED = re.compile(r"(?P<name>[^–—:|]{2,70}?)(?:\s+[–—-]|:)\s+(?P<about>.+)")
+_COMPANY_DOT = re.compile(r"\b(?:inc|ltd|llc|corp|co|pvt|bros)\.$", re.I)
+
+
+def _headerish(line: str, after: list[str]) -> bool:
+    """Could this line open a new job? It, or the line or two under it, has dates or a job title."""
+    if _FIGURE.match(line) or (line.endswith(".") and not _COMPANY_DOT.search(line)):
+        return False
+    for ln in [line, *after[:2]]:
+        if _BULLET.match(ln):
+            break
+        if _RANGE.search(ln) or (len(ln.split()) <= 10 and ("|" in ln or _looks_like_title(ln))):
+            return True
+    return False
+
+
+def _continues(prev: str, line: str, after: list[str], width: int) -> bool:
+    """Is `line` the rest of `prev`, cut off at the edge of the page?"""
+    if _BULLET.match(line) or _LABEL.match(line):
+        return False
+    first = line.split()[0]
+    reach = len(prev) + 1 + len(first)  # a line breaks where the next word didn't fit
+    if first[0].islower() and first == first.lower():
+        return reach >= width * 0.75 and not ("|" in line and len(line.split()) <= 10)
+    if prev.endswith(".") and (m := _NAMED.fullmatch(line)) and len(m["name"].split()) <= 5:
+        return False  # the next "Name - what it is" in a list
+    return reach >= width * 0.9 and not _headerish(line, after)
+
+
+def _unwrap(lines: list[str], width: int) -> list[str]:
+    """PDFs give one line of text per printed line. Put the wrapped ones back together."""
+    out: list[str] = []
+    for i, line in enumerate(lines):
+        if out and _continues(lines[i - 1], line, lines[i + 1 :], width):
+            out[-1] += f" {line}"
+        else:
+            out.append(line)
+    return out
+
+
+def _listed_projects(lines: list[str]) -> list[dict[str, Any]]:
+    """One project per line, "Name - what it is". Empty if the section isn't written that way."""
+    out = []
+    for line in lines:
+        m = _NAMED.fullmatch(_strip_bullet(line))
+        if not m or len(m["name"].split()) > 7 or len(m["about"].split()) < 4:
+            return []
+        urls = [u.rstrip(".") for u in _URL.findall(line) if _site_like(u.lower().rstrip("."))]
+        url = urls[0] if urls else ""
+        out.append(
+            {
+                "name": re.sub(r"\s*\([^)]*\.[^)]*\)", "", m["name"]).strip(),
+                "url": url if not url or url.startswith("http") else f"https://{url}",
+                "tech": [],
+                "bullets": [m["about"]],
+            }
+        )
+    return out
+
+
 def _entry_from_header(header_lines: list[str]) -> dict[str, str]:
     text = " | ".join(header_lines)
     rest, start, end = _split_range(text)
@@ -425,8 +519,12 @@ def _parse_entries(lines: list[str]) -> list[tuple[list[str], list[str]]]:
     entries: list[tuple[list[str], list[str]]] = []
     header: list[str] = []
     bullets: list[str] = []
-    for line in lines:
+    dated = any(_RANGE.search(ln) for ln in lines)
+    for i, line in enumerate(lines):
         is_bullet = bool(_BULLET.match(line)) or len(line.split()) > 14
+        if bullets and dated and not is_bullet:
+            # where jobs have dates, a loose line without any belongs to the job above it
+            is_bullet = not _headerish(line, lines[i + 1 :])
         if is_bullet:
             if not header and not entries:
                 header = ["TODO"]
@@ -495,6 +593,11 @@ def _parse_education(lines: list[str]) -> list[dict[str, Any]]:
                 cur["school"] = schools[0] if schools else parts[0]
             if not cur["degree"]:
                 cur["degree"] = degrees[0] if degrees else rest.replace(cur["school"], "").strip(" ,|–—")
+                # "B.Tech, Computer Science": the subject is part of the degree
+                nxt = parts[parts.index(degrees[0]) + 1 :][:1] if degrees else []
+                if nxt and len(cur["degree"].split()) <= 2 and len(nxt[0].split()) <= 9:
+                    if not _SCHOOL.search(nxt[0]) and not re.search(r"\d", nxt[0]):
+                        cur["degree"] += f", {nxt[0]}"
         elif _SCHOOL.search(rest) and not cur["school"]:
             cur["school"] = rest
         elif _DEGREE.search(rest) and not cur["degree"]:
@@ -518,7 +621,9 @@ def _parse_education(lines: list[str]) -> list[dict[str, Any]]:
 
 def _parse_skills(lines: list[str]) -> dict[str, list[str]]:
     groups: dict[str, list[str]] = {}
-    for raw in lines:
+    # "Languages: Python, SQL. Tools: Git" on one line is two groups
+    split = [x for raw in lines for x in re.split(r"(?<=[.;])\s+(?=[A-Z][\w &/+-]{1,38}:\s)", raw)]
+    for raw in split:
         line = _strip_bullet(raw)
         key = "core"
         if ":" in line and len(line.split(":", 1)[0].split()) <= 4:
@@ -580,12 +685,18 @@ def heuristic(text: str) -> Imported:
 
     sections: dict[str, list[str]] = {}
     current = "top"
-    for ln in lines:
+    for n, ln in enumerate(lines):
         sec = _section_of(ln)
         if sec:
             current = sec
             continue
+        if n and ln == lines[0]:
+            continue  # your name again, at the top or bottom of page two
         sections.setdefault(current, []).append(ln)
+    width = sorted(len(ln) for ln in lines)[int(len(lines) * 0.9)] if lines else 0
+    for key in ("experience", "projects", "education", "skills", "certifications", "achievements"):
+        if key in sections:
+            sections[key] = _unwrap(sections[key], width)
 
     top = sections.get("top", [])
     for ln in top[1:4]:
@@ -607,7 +718,8 @@ def heuristic(text: str) -> Imported:
         if not e["title"]:
             e["title"] = "TODO title"
         data["experience"].append({**e, "bullets": bullets})
-    for header, bullets in _parse_entries(sections.get("projects", [])):
+    data["projects"] = _listed_projects(sections.get("projects", []))
+    for header, bullets in [] if data["projects"] else _parse_entries(sections.get("projects", [])):
         name_line, _, _ = _split_range(header[0] if header else "TODO project")
         name, _, tech = name_line.partition("|")
         if not tech.strip():
@@ -628,7 +740,9 @@ def heuristic(text: str) -> Imported:
         )
     data["education"] = _parse_education(sections.get("education", []))
     data["skills"] = _parse_skills(sections.get("skills", []))
-    data["certifications"] = [_strip_bullet(x) for x in sections.get("certifications", [])][:20]
+    # one per line, or all in a row with semicolons (not the ones inside brackets)
+    certs = [c for x in sections.get("certifications", []) for c in re.split(r";\s+(?![^()]*\))", x)]
+    data["certifications"] = [_strip_bullet(x) for x in certs if x.strip()][:20]
     data["achievements"] = [_strip_bullet(x) for x in sections.get("achievements", [])][:20]
 
     if not data["experience"] and not data["projects"]:

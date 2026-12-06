@@ -308,3 +308,98 @@ def test_skill_gaps_sorts_terms_into_buckets(cfg, profile):
 
 def test_skill_gaps_needs_a_few_jobs(cfg, profile):
     assert insights.skill_gaps([{"title": "a", "description": "figma"}], cfg, profile)["missing"] == []
+
+
+WRAPPED = """Sam Rivera
+sam@example.com | +1 555 0100 | Toronto, Canada | github.com/samrivera-example
+SUMMARY
+Analyst who likes messy data.
+EXPERIENCE
+DATA ANALYST (PART-TIME) | HARBOUR FREIGHT June 2023 – Present
+• Built the weekly late-delivery report. Pulled shipment records from three systems and
+matched them on order number, so dispatch stopped arguing about whose number was right.
+• Cut the time to close the month by moving the finance team's copy-paste steps to SQL and
+Python scripts.
+• Ran a survey of 40 drivers and turned the answers into a shift plan that 12 depots use in
+2024 and later.
+12,400 rows cleaned | 3 systems joined | 40 drivers asked
+Figures are from internal dashboards.
+Globex Corporation
+Junior Analyst, Jan 2021 - May 2023
+• Kept the sales dashboard running and answered questions about it from six regional teams
+every week.
+PROJECTS
+• BusTimes – Live arrival times for Toronto buses on one page without any ads or logins at
+bustimes-example.app.
+• Pantry – Counts what is in the kitchen and says what to cook with the things going off
+first.
+EDUCATION
+University of Toronto – B.Sc, Statistics and Economics
+Expected 2021
+CERTIFICATIONS
+SQL Basics, Example Academy (Aug 2022; ID 1234); Spreadsheet Modelling, Example College
+SKILLS
+Languages: Python, SQL, R. Tools: Git, Power BI, Excel, dbt, Airflow, Looker, Tableau, and
+spreadsheets
+Sam Rivera
+"""
+
+
+def test_lines_cut_by_the_page_are_joined_again():
+    d = heuristic(WRAPPED).data
+    first, second = d["experience"]
+    assert (first["title"], first["company"]) == ("DATA ANALYST (PART-TIME)", "HARBOUR FREIGHT")
+    assert (first["start"], first["end"]) == ("June 2023", "")
+    assert first["bullets"][0].endswith(
+        "systems and matched them on order number, so dispatch stopped arguing about whose number was right."
+    )
+    assert first["bullets"][1].endswith("to SQL and Python scripts.")  # capital letter after the break
+    assert first["bullets"][2].endswith("depots use in 2024 and later.")  # a number after the break
+    # loose lines stay with the job instead of becoming one
+    assert first["bullets"][3:] == [
+        "12,400 rows cleaned | 3 systems joined | 40 drivers asked",
+        "Figures are from internal dashboards.",
+    ]
+    assert (second["company"], second["title"]) == ("Globex Corporation", "Junior Analyst")
+    assert len(second["bullets"]) == 1 and second["bullets"][0].endswith("teams every week.")
+
+
+def test_a_list_of_projects_is_several_projects():
+    d = heuristic(WRAPPED).data
+    assert [(x["name"], x["url"]) for x in d["projects"]] == [
+        ("BusTimes", "https://bustimes-example.app"),
+        ("Pantry", ""),
+    ]
+    assert d["projects"][1]["bullets"] == [
+        "Counts what is in the kitchen and says what to cook with the things going off first."
+    ]
+    assert d["skills"]["languages"] == ["Python", "SQL", "R"]
+    assert "spreadsheets" in d["skills"]["tools"][-1] and "Sam Rivera" not in str(d["skills"])
+    assert d["education"][0]["end"] == "2021"
+    assert d["education"][0]["degree"] == "B.Sc, Statistics and Economics"
+    assert d["certifications"] == [
+        "SQL Basics, Example Academy (Aug 2022; ID 1234)",
+        "Spreadsheet Modelling, Example College",
+    ]
+
+
+def test_unbulleted_projects_with_full_lines():
+    full = "Built to find duplicate photos on an old laptop without sending a single one of them away."
+    lines = ["Sam Rivera", "sam@example.com", "PROJECTS", f"PhotoSweep – {full}"]
+    text = "\n".join([*lines, "Bus Times – Arrival times for buses in one page."])
+    assert [x["name"] for x in heuristic(text).data["projects"]] == ["PhotoSweep", "Bus Times"]
+
+
+def test_a_name_glued_to_the_next_line_is_cut_off():
+    from offerhound import resume_import
+
+    runs = [(22.0, "Sam Rivera"), (10.5, "Data analyst who likes maps"), (10.0, "sam@example.com")]
+    glued = "Sam RiveraData analyst who likes maps\nsam@example.com"
+    text = resume_import._split_name(glued, runs)
+    assert text.splitlines()[:2] == ["Sam Rivera", "Data analyst who likes maps"]
+    basics = heuristic(text).data["basics"]
+    assert (basics["first_name"], basics["last_name"]) == ("Sam", "Rivera")
+    assert basics["headline"] == "Data analyst who likes maps"
+    # already on its own line, or nothing to go by: left alone
+    assert resume_import._split_name("Sam Rivera\nData analyst", runs) == "Sam Rivera\nData analyst"
+    assert resume_import._split_name("Sam Rivera", []) == "Sam Rivera"
