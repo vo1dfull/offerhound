@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1600">
-  <rect width="1600" height="1600" rx="352" fill="#e8ede4"/>
-  <g transform="translate(225 396)">
+  <rect width="1600" height="1600" rx="300" fill="#e8ede4"/>
+  <g transform="translate(110 345) scale(1.2)">
     <circle cx="304" cy="455" r="304" fill="#14281d"/>
     <path d="M582 0H760V225.3C802.5 183.7 855.5 161 910 161C1054 161 1150 278.2 1150 454V754H971V454C971 385 924.3 329 866 329C807.7 329 760 385 760 454V754H582Z" fill="#14281d"/>
     <ellipse cx="304" cy="455" rx="130" ry="138" fill="#ff5a1f"/>
