@@ -18,6 +18,7 @@ The "no terminal" release.
 - Simpler website: it opens with the app itself, the 8,188 to 22 count plays once instead of holding the page while you scroll, and the install section has two choices, browser or computer.
 - The profile page warns you before you leave with unsaved changes, and its Save button stays on screen.
 - Fixed: the weekly chart left out weeks with no applications, so gaps didn't show. Settings guessed your search after a terminal `offerhound init` instead of showing what you picked.
+- When an AI provider rejects the key or can't be reached, the message says what to check instead of showing the raw network error.
 - A job link that can't be read now says so instead of reporting an internal error.
 - Fixed: on Windows the app's server could reset the connection when it refused a request before reading it, so the page showed a network error instead of the reason.
 - Re-importing a resume on the Profile page shows what it found; the summary used to vanish when the page redrew.

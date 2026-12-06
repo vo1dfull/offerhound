@@ -132,17 +132,27 @@ class LLM:
 
 
 def _friendly(e: http.HttpError, cfg: LLMConfig) -> str:
+    where = "in Settings" if http.IN_BROWSER else f"in Settings, or {cfg.api_key_env} in your .env file"
     if e.status in (401, 403):
-        return f"The LLM provider rejected your API key. Check {cfg.api_key_env} in your .env file."
+        return f"The AI provider rejected your API key. Check it {where}."
     if e.status == 404:
-        return (
-            f"Model or endpoint not found. Check llm.base_url ({cfg.base_url}) and llm.model ({cfg.model})."
-        )
+        return f"Model or endpoint not found. Check the address ({cfg.base_url}) and the model ({cfg.model})."
     if e.status == 429:
-        return "LLM rate limit hit. Wait a bit, or lower llm.max_scores_per_run."
-    if e.status is None and "localhost" in (cfg.base_url or ""):
-        return f"Can't reach {cfg.base_url}. Is Ollama/LM Studio running?"
-    return f"LLM request failed: {e}"
+        return "The AI provider's rate limit was hit. Wait a bit, or lower llm.max_scores_per_run."
+    if e.status is None:
+        host = cfg.base_url or "the AI provider"
+        if "localhost" in host or "127.0.0.1" in host:
+            hint = "Is Ollama or LM Studio running?"
+            if http.IN_BROWSER:
+                hint += " It also has to allow requests from this website."
+        else:
+            hint = "Check your connection and the address."
+            if http.IN_BROWSER:
+                hint += (
+                    " Some providers don't accept requests from a web page; those need the installed version."
+                )
+        return f"Couldn't reach {host}. {hint}"
+    return f"The AI request failed: {e}"
 
 
 def _shared_error(e: http.HttpError) -> str:

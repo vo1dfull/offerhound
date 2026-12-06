@@ -117,6 +117,17 @@ def test_llm_friendly_errors(cfg, monkeypatch):
     with pytest.raises(LLMError, match="rejected your API key"):
         LLM(cfg.llm).complete("s", "u")
 
+    def unreachable(*a, **k):
+        raise http.HttpError("u", None, "for a job page: paste the description instead")
+
+    monkeypatch.setattr("offerhound.http.post_json", unreachable)
+    with pytest.raises(LLMError) as e:
+        LLM(cfg.llm).complete("s", "u")
+    assert "Couldn't reach https://x.test/v1" in str(e.value) and "job page" not in str(e.value)
+    cfg.llm.base_url = "http://localhost:11434/v1"
+    with pytest.raises(LLMError, match="Is Ollama or LM Studio running"):
+        LLM(cfg.llm).complete("s", "u")
+
 
 @pytest.mark.parametrize(
     "text",
